@@ -2,13 +2,27 @@
 #include "ui/Theme.h"
 #include "rlgl.h"
 #include <cstdio>
-#include <cstdlib>
 
 namespace
 {
     int g_failures = 0;
     int g_checks = 0;
     const char* g_outDir = "report/screenshots";
+
+    // Parses a positive decimal window dimension; returns fallback otherwise.
+    int ParseSize(const char* text, int fallback)
+    {
+        int value = 0;
+        for (int i = 0; text[i]; ++i)
+        {
+            if (text[i] < '0' || text[i] > '9' || i >= 5)
+            {
+                return fallback;
+            }
+            value = value * 10 + (text[i] - '0');
+        }
+        return value >= 320 ? value : fallback;
+    }
 
     void Check(bool pass, const char* name)
     {
@@ -86,8 +100,8 @@ int main(int argc, char** argv)
     int height = 900;
     if (argc >= 3)
     {
-        width = atoi(argv[1]);
-        height = atoi(argv[2]);
+        width = ParseSize(argv[1], width);
+        height = ParseSize(argv[2], height);
     }
     if (argc >= 4)
     {
