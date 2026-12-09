@@ -42,8 +42,15 @@ styles.add(ParagraphStyle(name="CodeText", fontName="Courier", fontSize=7.1, lea
                           spaceBefore=6, spaceAfter=8, backColor=colors.HexColor("#F0F3F6")))
 WIDTH = 483.3
 
+# Characters the report uses that Arial has no glyph for (they rendered as
+# empty boxes): draw them with ReportLab markup or plain equivalents.
+MISSING_GLYPHS = [("₂", "<sub>2</sub>"), ("⁻", "<super>-</super>"),
+                  ("∈", "in"), ("≪", "&lt;&lt;")]
+
 def inline(value):
     value = escape(value).replace("&amp;#39;", "'")
+    for glyph, markup in MISSING_GLYPHS:
+        value = value.replace(glyph, markup)
     codes = []
     def protect(match):
         codes.append('<font name="Courier">' + match.group(1) + "</font>")

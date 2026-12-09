@@ -246,6 +246,12 @@ MergeSort(A, lo, hi): if hi - lo < 2: return
 ```
 Stable (left-first on ties). Θ(n log n) comparisons in every case, O(n) extra space. Correctness: induction on the run length, since merging two sorted runs yields a sorted run.
 
+*Divide and conquer.* **Divide**: split at the midpoint, O(1). **Conquer**: sort both halves recursively. **Combine**: merge, at most n − 1 comparisons and n moves, Θ(n). So
+
+T(n) = 2T(n/2) + Θ(n), T(1) = Θ(1).
+
+By the Master theorem (a = 2, b = 2, f(n) = Θ(n) = Θ(n^(log_b a)), case 2), T(n) = Θ(n log n). Equivalently, the recursion tree has log₂ n levels, each merging n elements in total. The split does not depend on the data, so the bound holds for every input order. Experiment 5 measures about 0.9 · n log₂ n comparisons on random input.
+
 **Quick Sort** (alternative ranking):
 ```
 QuickSort(A, lo, hi):
@@ -254,11 +260,22 @@ QuickSort(A, lo, hi):
         3-way partition: [lo, lt) < pivot, [lt, gt] == pivot, (gt, hi] > pivot
         recurse into the smaller side, loop on the larger side
 ```
-In place, not stable. O(n log n) expected for every input order, O(log n) stack (always recursing on the smaller side). O(n²) worst case, but only for an input built against the fixed seed. Equal keys are grouped by the 3-way partition and never recursed into again.
+In place, not stable. O(n log n) expected for every input order, O(log n) stack (always recursing on the smaller side).
+
+*Divide and conquer.* Here the work is in the **divide** step: partitioning n elements costs Θ(n). The halves are then sorted in place, and the **combine** step is free. If the pivot leaves q elements on one side:
+
+T(n) = T(q) + T(n − 1 − q) + Θ(n).
+
+- **Best case** (pivot is the median, q ≈ n/2): T(n) = 2T(n/2) + Θ(n) = Θ(n log n), as for Merge Sort.
+- **Worst case** (pivot is the smallest or largest, q = 0): T(n) = T(n − 1) + Θ(n) = Θ(n²).
+- **Expected case** (random pivot): averaging over the n equally likely values of q gives E[T(n)] = Θ(n) + (2/n) · (E[T(0)] + E[T(1)] + … + E[T(n − 1)]), which solves to about 1.39 n log₂ n comparisons for one random pivot. A median-of-3 pivot is closer to the middle and lowers the constant to about 1.19 n log₂ n.
+- **Equal keys:** the 3-way partition takes every key equal to the pivot out of both recursive calls. Duplicate-heavy input therefore shrinks faster, instead of degrading towards Θ(n²) as a 2-way partition does.
+
+In this implementation: O(n²) worst case, but only for an input built against the fixed seed. Equal keys are grouped by the 3-way partition and never recursed into again.
 
 *Pivot choice and a measured fix.* The first version took the median of the elements at fixed positions lo, mid and hi. Experiment 5 showed it degrading on sorted and reverse-sorted input: 22 million comparisons for 100 000 sorted records against 1.9 million for random ones, and the ratio grew with n. The cause is an interaction with the 3-way partition: it swaps each "greater" element to the end of the range, which reverses that block, and the sub-arrays it then recurses into take on patterns that defeat a fixed-position median. Sampling the three positions from a seeded generator removes the dependence on input order but stays deterministic (same input → same steps → same Lab trace). Every input order now costs 1.0–1.14 · n log₂ n comparisons at every size we tested.
 
-**Heap Sort** (third method): bottom-up heapify in O(n), then n − 1 times swap the root to the end and sift down. Θ(n log n) in every case, in place, not stable. It does the most comparisons of the three (about 2 n log₂ n, against Merge Sort's ~n log₂ n), which Experiment 5 confirms.
+**Heap Sort** (third method): bottom-up heapify in O(n), then n − 1 times swap the root to the end and sift down. Θ(n log n) in every case, in place, not stable. Heap Sort is not divide and conquer. It is selection with a better data structure: each extraction costs O(log n) instead of a linear scan. Heapify is O(n), not O(n log n), because a node at height h costs O(h) and at most n/2^(h+1) nodes have height h, so Σ_h h·n/2^(h+1) = O(n). It does the most comparisons of the three (about 2 n log₂ n, against Merge Sort's ~n log₂ n), which Experiment 5 confirms.
 
 ## 5.13 Summary of complexities
 
@@ -277,3 +294,21 @@ In place, not stable. O(n log n) expected for every input order, O(log n) stack 
 | 10 | Merge Sort | Θ(n log n) | O(n) | stable |
 | 11 | Quick Sort | O(n log n) expected, O(n²) worst | O(log n) | seeded median-of-3, 3-way |
 | 12 | Heap Sort | Θ(n log n) | O(1) | not stable |
+
+## 5.14 Time/space trade-offs
+
+Several design decisions trade memory for time, or for information. The measurements come from section 8.
+
+| Decision | Uses more | Gains | Choice in this project |
+|---|---|---|---|
+| **Adjacency lists vs adjacency matrix** (section 4.1) | Matrix: O(V²) memory, mostly zeros at our average degree of about 3 | Matrix: O(1) "is there a road u→v?" | Lists: O(V + E) memory and O(deg v) neighbour scans. Every algorithm here scans neighbours and never asks about one pair. |
+| **Knapsack full table vs one row** (sections 5.6a, 8.3) | Full table: O(mB) memory | Full table can reconstruct *which* items to take | Full table. The game must name the pickups. The one-row O(B) version is 1.7–2.8× faster (it stays in cache) but returns only the best value. |
+| **DP vs exhaustive search** (section 8.3) | DP: O(mB) memory; exhaustive search: O(m) | DP: O(mB) time instead of O(2^m · m) | DP for play (3–144 µs at m = 20); exhaustive search only as a test oracle (54–65 ms at m = 20, independent of B). |
+| **Refuelling DP in tenths vs whole units** (section 5.6b) | Tenths: a 10× larger table (C = 1 000) | Plans match the engine's fuel exactly | Tenths: about 4 million transitions for a 10-stop race, still under 1 ms. |
+| **Lazy deletion in the heaps** (sections 5.3, 5.11) | Stale entries stay in the heap (about 2.5 heap operations per vertex in Dijkstra on the grid, section 8.2) | No index map is needed for decrease-key or cancel; each push and pop stays O(log n) | Lazy deletion. The extra entries cost only O(E) space in the worst case. |
+| **Merge Sort vs Quick Sort vs Heap Sort** (sections 5.12, 8.5) | Merge: O(n) buffer; Quick: O(log n) stack; Heap: O(1) | Merge: stable, fewest comparisons (0.9 n log₂ n) and Θ(n log n) guaranteed; Quick: in place and fast in practice; Heap: in place with a guaranteed Θ(n log n) | Merge Sort for the official ranking (stable, predictable). The others are shown for comparison. Quick Sort is only about 15% slower than Merge Sort despite 24% more comparisons, because it does not copy through a buffer. |
+| **Top-k: size-k heap vs heapify all vs full sort** (sections 5.11, 8.5) | Heapify: O(n); full sort: O(n) buffer; size-k heap: O(k) | Size-k heap: O(n log k) time and about n comparisons for small k | Size-k heap: 751 µs against 56 ms for a full sort at k = 1, n = 100 000. For k close to n, a full sort is as good. |
+| **Lab traces** (section 6) | One recorded frame per algorithm step | Seeking any step backwards or forwards without re-running the algorithm | Traces are recorded only in the Lab. The race calls the same functions with tracing switched off, so gameplay pays nothing. |
+| **Bounded alternative-route DFS** (section 5.2) | Full enumeration of simple paths: exponential time | Every alternative route | A cap of 8 routes at depth 2V keeps the validator linear in practice and reports `truncated` when it is hit. |
+
+The pattern: the game spends memory where it buys information the player needs (the knapsack table, Lab traces), or removes a whole complexity class (DP over exhaustive search, the size-k heap over a full sort). It saves memory where the extra memory would only speed up queries the game never makes, as with the adjacency matrix.
