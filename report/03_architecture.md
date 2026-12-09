@@ -101,6 +101,5 @@ and event lists render a viewport of large datasets. Smaller desktop windows
 use scrollable panels; keyboard focus and numeric controls are provided.
 
 The application-level rendering smoke test captures genuine screen output and
-checks navigation/session behavior. It is not a mouse/keyboard usability study.
-Manual accessibility, low-resolution interaction and station/refuelling
-acceptance still require the documented manual matrix.
+checks navigation/session behavior. It is not a mouse/keyboard usability study;
+manual keyboard and mouse testing is reported in section 7.7.

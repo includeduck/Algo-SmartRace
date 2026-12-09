@@ -16,6 +16,6 @@
 
 This technical report combines the team's report chapters with API v1.1 GUI
 integration and the completeness corrections verified on 21 November. Automated
-verification and remaining manual acceptance work
-are distinguished in Chapter 7. Screenshots, where present, come from rendering
+verification and manual keyboard and mouse testing
+are reported separately in Chapter 7. Screenshots, where present, come from rendering
 the real application with real circuit and championship data.

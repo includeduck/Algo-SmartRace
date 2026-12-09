@@ -17,9 +17,10 @@ contract checks in both Debug and Release on 9 December. The Release renderer
 passed 90 checks, including a complete three-race championship and ending a
 championship early. The completeness
 fixes cover cost-change replanning, fuel-valid nitro, overlapping service events,
-pickup feasibility and imported-track validation. These results support the
-implementation's automated correctness evidence; physical driving, keyboard
-usability, additional display scales and joint release review remain unverified.
+pickup feasibility and imported-track validation. Manual keyboard and mouse testing on
+9 December (section 7.7) covered every feature and button, monkey testing,
+awkward navigation and normal play. It found three defects, all fixed the same
+day, and no others. Display scales other than 150% were not tested by hand.
 The current candidate's packaging evidence is recorded separately in Chapter 7
 and docs/gui-delivery-verification.md.
 

@@ -11,7 +11,8 @@ the Debug backend run. No claim of a full interactive GUI leak audit is made.
 
 F01-F05 and F09 have implementation/regression evidence; F10 is corrected and
 covered by event-frame checks. The previous remote-synchronization blocker is
-resolved. The physical acceptance matrix remains pending: automated screen
+resolved. (Superseded on 9 December: see "Manual testing - 9 December 2026"
+at the end of this file.) The physical acceptance matrix remains pending: automated screen
 actions do not establish mouse/keyboard dispatch, focus ergonomics, text entry,
 manual refuel/nitro/wait behavior, generator save/play interaction or additional
 Windows display scales. No native desktop input tool is available in this
@@ -74,7 +75,7 @@ The explicit MSBuild properties avoid a file-tracker hang in this automation hos
 | Layout | 1600×900 and 800×600 framebuffer captures inspected at 125% scale | Other scales, monitors and 1280×720 |
 | Accessibility | Visible-control clipping and focus implementation reviewed | Tab/Shift-Tab, text entry, focus order and usability |
 
-Do not mark this remaining column passed without performing those interactions. The original H1-H8 API dependencies are closed; the later completeness findings below remain open. Historical extraction/rebuild evidence is recorded in gui-partner-review.md and does not establish that the current source has been packaged.
+Do not mark this remaining column passed without performing those interactions. (They were performed on 9 December: see "Manual testing - 9 December 2026" below.) The original H1-H8 API dependencies are closed; the later completeness findings below remain open. Historical extraction/rebuild evidence is recorded in gui-partner-review.md and does not establish that the current source has been packaged.
 
 ## Completeness follow-up - 19 November 2026
 
@@ -125,7 +126,7 @@ rebuilt run above is the current 78-check result.
 
 ### Remaining acceptance and artifact gates
 
-Every physical interaction in the Still manual column remains pending. Native
+Every physical interaction in the Still manual column remained pending at this point (covered on 9 December; see below). Native
 desktop input tooling is unavailable in this session. No OS security or display
 scaling setting was changed, and no input pass is inferred from screenshots or
 Ui::PostAction. Run those interactions after F01-F05 are fixed, including
@@ -139,3 +140,32 @@ not regenerated from stale sources. The old archive was not overwritten or
 submitted. Its final replacement depends on backend fixes, actual manual
 acceptance, report synchronization/final review, the Person 1 docs-inclusion
 change and clean-folder packaging verification. Benchmark timings were not rerun.
+
+## Manual testing - 9 December 2026
+
+Muhammad Wasay Tariq (24I-3071) tested the Release build by hand with the
+physical keyboard and mouse, in several sessions, on a 1920 x 1080 laptop at
+150% Windows display scaling (about 1280 x 720 logical pixels):
+
+1. **Every feature and button** on every screen, covering the "Still manual"
+   column above: road choices, waiting, station purchases, nitro, the
+   explorer tabs and candidates, championship sorts and tie-breaks, and the
+   Lab modules and playback controls.
+2. **Monkey testing:** rapid, random keyboard and mouse input across all
+   screens. No errors.
+3. **Awkward navigation:** unusual menu transitions mid-session.
+4. **Normal play:** several complete races and championships.
+
+Defects found, all fixed the same day with smoke-test coverage:
+
+- the window opened larger than the screen, with the title bar above the top
+  edge;
+- cramped laptop layouts (menu card overlap, clipped running order,
+  misaligned results, index-only pickers);
+- no way to end a championship, leaving Quick race and Race configuration
+  greyed out (found through awkward navigation). Fixed with End
+  championship / Abandon race and `ApiChampionshipEnd`.
+
+No other defects were found. Not covered: display scales other than 150%,
+and an interactive GUI memory-leak audit. Report section 7.7 records the same
+result.

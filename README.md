@@ -45,8 +45,8 @@ The Lab offers live/baseline resources and reports the actual structured input s
 Run `build/Release/smartrace_gui_checks.exe` from the repository root for 370
 contract checks. `build/Release/smartrace_gui_smoke.exe` exercises the real
 application loop (90 checks) and refreshes actual captures in `report/screenshots/`.
-It opens its own render window; it does not drive the desktop or replace manual
-keyboard/mouse acceptance. Debug and Release backend suites also pass 148 tests
+It opens its own render window; it does not drive the desktop. Manual keyboard
+and mouse testing is reported in section 7.7 of the report. Debug and Release backend suites also pass 148 tests
 (28,573 checks). See [verification](docs/gui-verification.md), the completed
 [partner review](docs/gui-partner-review.md) and [next-session prompt](docs/gui-next-implementation-prompt.md).
 

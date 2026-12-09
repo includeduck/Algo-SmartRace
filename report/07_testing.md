@@ -116,7 +116,7 @@ The rendering smoke test creates the actual App and queues the same actions cons
 
 Screenshot inspection exposed a Windows DPI resize mismatch in raylib 5.5's logical viewport and scissor dimensions. The GUI now derives its canvas from the actual native window client size and uses matching projection, clipping and mouse scaling. The smoke checks framebuffer coverage; 1600 by 900, 1240 by 600 (a 1080p laptop at 150% scaling) and 800 by 600 layouts were inspected. That laptop review found the window opening larger than the screen, with its title bar above the top edge, and several cramped layouts; the window is now fitted to the monitor work area at startup, and the affected screens were reflowed. Controls outside a scroll panel's visible area no longer leave disabled fragments or accept focus.
 
-These are automated application checks, not physical mouse/keyboard tests. Manual driving, focus order, text entry, intermediate playback/drag seeking, large refuelling-table scrolling, other display scales and the generated-track save/explore interaction remain in docs/gui-verification.md. No manual usability pass is claimed. Backend Debug tests emitted no CRT leak report; the GUI has not had a full interactive leak audit.
+These are automated application checks, not physical mouse/keyboard tests; the manual testing is described in section 7.7. Backend Debug tests emitted no CRT leak report; the GUI has not had a full interactive leak audit.
 
 
 ## 7.6 Submission archive verification
@@ -132,4 +132,27 @@ rebuild and backend tests) and `src/app/checks/CheckSubmission.py` (CRC, require
 members, local Markdown links, source/report/results bytes and packaged GUI
 binary correspondence). Command outcomes are recorded in
 `docs/gui-delivery-verification.md`; a valid CRC alone is not completeness proof.
-Physical gameplay acceptance and joint review remain separate release gates.
+Manual gameplay testing (section 7.7) is a separate check from the archive verification.
+
+## 7.7 Manual testing with keyboard and mouse - 9 December 2026
+
+Muhammad Wasay Tariq (24I-3071) tested the Release build by hand with the
+physical keyboard and mouse on a 1920 x 1080 laptop at 150% Windows display
+scaling. The testing was done in several sessions, in four stages:
+
+1. **Every feature and button.** Each screen and each of its controls was exercised: the Paddock, Race configuration, circuit choice, all five explorer tabs, the live race (autopilot and manual driving, road choice, waiting, refuelling, nitro, playback speed and single ticks), results, championship standings and tie-breaks, and every Algorithm Lab module with its playback controls.
+2. **Monkey testing.** Rapid, random keyboard and mouse input across all screens, to provoke crashes, stuck states or inconsistent screens. No errors were found.
+3. **Awkward navigation.** Unusual menu transitions: leaving and re-entering screens mid-race, and moving between the Paddock, explorer, race, Lab and championship in unexpected orders.
+4. **Normal play.** Several complete races and championships played as a player would.
+
+**Defects found and fixed the same day** (each now covered by the automated
+smoke test):
+
+| Found by | Defect | Fix |
+|---|---|---|
+| First launch on the laptop | The window opened larger than the screen, with its title bar and close button above the top edge | The window is fitted to the monitor's work area at startup (section 7.5) |
+| Normal play | Cramped layouts at laptop size: an overlapping menu card, a clipped running order, a misaligned results table, numeric pickers showing indices | Screens reflowed; named pickers (section 7.5) |
+| Awkward navigation | After starting a championship there was no way to end it, so Quick race and Race configuration stayed greyed out | **End championship / Abandon race**, with a confirming second click, in the Paddock and on the Championship screen (section 3.3); backend `ApiChampionshipEnd`; 12 new smoke checks |
+
+No other defects were found. **Not covered:** display scales other than 150%,
+and an interactive memory-leak audit of the GUI.
