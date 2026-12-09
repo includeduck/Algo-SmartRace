@@ -7,9 +7,25 @@
 #include <cstdlib>
 #include <cerrno>
 
+void MainMenuScreen::Enter(App&)
+{
+    m_confirmEnd = false;
+}
+
 void MainMenuScreen::Update(App& app, float)
 {
     int action = Ui::TakeAction();
+    if (action == 10)
+    {
+        if (m_confirmEnd)
+        {
+            m_confirmEnd = false;
+            app.EndSession();
+        }
+        else m_confirmEnd = true;
+        return;
+    }
+    if (action != 0) m_confirmEnd = false;
     if (action == 1)
     {
         if (app.SessionLocked())
@@ -66,9 +82,18 @@ void MainMenuScreen::Draw(App& app)
     if (gap > 53) gap = 53;
     float height = gap - 10 < 40 ? gap - 10 : 40;
     if (height < 26) height = 26;
+    bool locked = app.SessionLocked();
     for (int i = 0; i < 6; ++i)
     {
-        bool enabled = i != 1 || !app.SessionLocked();
+        if (i == 1 && locked)
+        {
+            // While a session runs, Quick race's slot ends it instead.
+            const char* label = m_confirmEnd ? "Click again to end (progress is lost)" : (app.state.championship ? "End championship" : "Abandon race");
+            Ui::Button(10, { c.x, y, menuWidth, height }, label);
+            y += gap;
+            continue;
+        }
+        bool enabled = i != 1 || !locked;
         if (i == 0 || i == 1) enabled = enabled && app.Available(ScreenId::Race) && app.state.dataReady;
         if (i == 2) enabled = app.Available(ScreenId::Lab) && app.state.dataReady;
         if (i == 4) enabled = !app.SessionLocked();

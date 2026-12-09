@@ -6,6 +6,7 @@
 
 void ChampionshipScreen::Enter(App&)
 {
+    m_confirmEnd = false;
     m_dirty = true;
     m_lastK = -1;
     m_lastHistory = -1;
@@ -15,6 +16,19 @@ void ChampionshipScreen::Enter(App&)
 void ChampionshipScreen::Update(App& app, float)
 {
     int action = Ui::TakeAction();
+    if (action == 4)
+    {
+        if (m_confirmEnd)
+        {
+            m_confirmEnd = false;
+            app.EndSession();
+            app.Go(ScreenId::Menu);
+            return;
+        }
+        m_confirmEnd = true;
+        return;
+    }
+    if (action != 0) m_confirmEnd = false;
     if (action == 1)
     {
         app.Go(ScreenId::Menu);
@@ -65,6 +79,11 @@ void ChampionshipScreen::Draw(App& app)
     Rectangle c = app.Content();
     Ui::Button(1, { c.x, c.y, 130, 36 }, "Paddock");
     Ui::Button(2, { c.x + c.width - 220, c.y, 220, 36 }, "Plan next race", !m_status.complete);
+    if (m_status.active && !m_status.complete)
+    {
+        float endWidth = m_confirmEnd ? 330.0f : 200.0f;
+        Ui::Button(4, { c.x + c.width - endWidth, c.y + 54, endWidth, 34 }, m_confirmEnd ? "Click again to end championship" : "End championship");
+    }
     char line[256];
     if (m_status.complete) snprintf(line, sizeof(line), "CHAMPION / %s", m_status.championId >= 0 && m_status.championId < 10 ? app.state.racerNames[m_status.championId] : "?");
     else snprintf(line, sizeof(line), "%d / %d RACES COMPLETE", m_status.racesCompleted, m_status.racesTotal);

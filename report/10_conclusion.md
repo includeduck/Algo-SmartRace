@@ -12,9 +12,10 @@ roles observable through routes, resources, changing roads, traces and rankings.
 API v1.1 also removes the earlier need for guessed road overlays or prose-based
 identification of Lab inputs.
 
-The integrated application passed 147 backend tests (28,554 checks) and 370 GUI
-contract checks in both Debug and Release on 21 November. The Release renderer
-passed 78 checks, including a complete three-race championship. The completeness
+The integrated application passed 148 backend tests (28,573 checks) and 370 GUI
+contract checks in both Debug and Release on 9 December. The Release renderer
+passed 90 checks, including a complete three-race championship and ending a
+championship early. The completeness
 fixes cover cost-change replanning, fuel-valid nitro, overlapping service events,
 pickup feasibility and imported-track validation. These results support the
 implementation's automated correctness evidence; physical driving, keyboard

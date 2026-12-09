@@ -1364,6 +1364,18 @@ ApiStatus ApiChampionshipNextRace()
     return ApiLoadCircuit(g_championshipCircuit);
 }
 
+ApiStatus ApiChampionshipEnd()
+{
+    if (!g_initialized)
+    {
+        SetError("ApiInit was not called");
+        return ApiStatus::NotInitialized;
+    }
+    g_championshipActive = false;
+    g_championshipCircuit = 0;
+    return ApiStatus::Ok;
+}
+
 ChampionshipStatus ApiChampionshipGetStatus()
 {
     ChampionshipStatus status;

@@ -11,7 +11,7 @@
 | Muhammad Wasay Tariq | 24I-3071 | Backend algorithms, simulation, experiments and backend report chapters |
 | Syed Muhammad Rayyan Hassan | 24I-3000 | Native GUI, interaction, visualization and GUI integration |
 
-**Report revision:** 21 November 2026
+**Report revision:** 9 December 2026
 **Submission deadline:** 5 December 2026, 11:59 PM
 
 This technical report combines the team's report chapters with API v1.1 GUI

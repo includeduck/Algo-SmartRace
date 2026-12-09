@@ -217,6 +217,46 @@ int main(int argc, char** argv)
     Capture(app, "10_championship");
     Action(app, 3);
     Check(ApiChampionshipGetStatus().racesCompleted == 3, "Repeated old Continue action cannot award another race");
+    // Ending a session from the menu: a running championship race locks
+    // Quick race and Race configuration until the player ends it.
+    app.Go(ScreenId::Menu);
+    Action(app, 1);
+    Check(app.Current() == ScreenId::Explorer && ApiChampionshipGetStatus().racesCompleted == 0, "Start championship begins a fresh season");
+    Action(app, 21);
+    SpeedUp(app);
+    for (int i = 0; i < 8; ++i)
+    {
+        app.Update(0.25f);
+    }
+    Check(app.Current() == ScreenId::Race && app.SessionLocked(), "A championship race locks the session");
+    Action(app, 1);
+    Check(app.Current() == ScreenId::Menu, "Paddock returns to the menu mid-race");
+    Action(app, 10);
+    Check(app.SessionLocked(), "End session asks for a second click");
+    app.Go(ScreenId::Instructions);
+    app.Go(ScreenId::Menu);
+    Action(app, 10);
+    Check(app.SessionLocked(), "Leaving the menu cancels the pending end");
+    Action(app, 10);
+    Action(app, 10);
+    Check(!app.SessionLocked() && !ApiChampionshipGetStatus().active && !app.state.championship, "Second click ends the championship and its race");
+    Check(app.state.dataReady && ApiGetGraph().vertices.count > 0, "The circuit is reloaded after ending the session");
+    Action(app, 2);
+    Check(app.Current() == ScreenId::Circuits, "Quick race is available again");
+    app.Go(ScreenId::Menu);
+    Action(app, 5);
+    Check(app.Current() == ScreenId::Settings, "Race configuration is available again");
+    // Ending from the Championship screen after one recorded race.
+    app.Go(ScreenId::Menu);
+    Action(app, 1);
+    Action(app, 21);
+    SpeedUp(app);
+    FinishRace(app);
+    Action(app, 3);
+    Check(app.Current() == ScreenId::Championship && ApiChampionshipGetStatus().racesCompleted == 1, "One race recorded before ending");
+    Action(app, 4);
+    Action(app, 4);
+    Check(app.Current() == ScreenId::Menu && !app.SessionLocked() && !ApiChampionshipGetStatus().active, "End championship on the standings screen frees the session");
     SetWindowSize(800, 600);
     for (int i = 0; i < 10; ++i)
     {

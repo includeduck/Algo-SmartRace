@@ -4,7 +4,7 @@
 
 ## 7.1 Strategy
 
-- **Unit and integration tests** (`tests/`, executable `smartrace_tests`): a small framework written for the project, with no STL. `TEST(name)` registers a function and `CHECK` / `CHECK_EQ` record failures with file and line. The exit code is the number of failed checks. **147 tests, 28 554 checks, all passing** on both the Debug and Release builds.
+- **Unit and integration tests** (`tests/`, executable `smartrace_tests`): a small framework written for the project, with no STL. `TEST(name)` registers a function and `CHECK` / `CHECK_EQ` record failures with file and line. The exit code is the number of failed checks. **148 tests, 28 573 checks, all passing** on both the Debug and Release builds.
 - **Oracles instead of hand-computed answers** wherever possible: DP against exhaustive search, A* against Dijkstra, BFS against a brute-force relaxation, DFS components against union-find, every sort against the other two and against the comparator, top-k against the sorted prefix, the event heap against a merge-sorted reference. The same oracles run again on large inputs in the experiments (section 8): 248 more checks, all passing.
 - **Determinism tests:** the same race run twice gives the same result hash (engine level and through the API), and the same generator seed gives the same track.
 - **API robustness tests:** every call before `ApiInit` and with nothing loaded; bad ids and paths; illegal human commands; snapshot invariants on every step of a full race; settings validation.
@@ -52,14 +52,14 @@
 | | championship standings | `Championship_AccumulatesPointsWinsPositionsAndBestLap`, `Championship_ThreeSortsAgree_TopKMatchesPrefix_ChampionDeclared`, `Championship_UnfinishedFirstPlaceIsNotAWin` |
 | | determinism | `RaceEngine_SameSeedTwice_ProducesSameDeterminismHash`, `Api_SameSettingsTwice_SameResults` |
 
-**Further groups:** data structures (14 tests: growth, wrap-around, heap order and heapify, union-find, pool, string, deterministic RNG, log ring buffer); the three opponent strategies (8); track generation and validation (9: Kruskal, the validator accepting all three circuits and rejecting deliberately broken ones with the right reason, generation across seeds, determinism, impossible parameters, write/read round trip); the Algorithm Lab (9: trace replay of BFS, of each sort and of the knapsack table matches the real result; seeking backwards equals seeking forwards; every Lab module runs; event-queue pop order; a generated track saves, reloads and validates); the API (12: 7 for v1.0 plus 5 for the v1.1 additions); and the completeness regressions (18, `test_completeness*.cpp`: cost-change replanning, the nitro fuel rule, overlapping outages and boosters, fuel- and checkpoint-feasible pickups, track-file number checks and the race-start gate). We confirmed each of these fails when its fix is reverted.
+**Further groups:** data structures (14 tests: growth, wrap-around, heap order and heapify, union-find, pool, string, deterministic RNG, log ring buffer); the three opponent strategies (8); track generation and validation (9: Kruskal, the validator accepting all three circuits and rejecting deliberately broken ones with the right reason, generation across seeds, determinism, impossible parameters, write/read round trip); the Algorithm Lab (9: trace replay of BFS, of each sort and of the knapsack table matches the real result; seeking backwards equals seeking forwards; every Lab module runs; event-queue pop order; a generated track saves, reloads and validates); the API (13: 7 for v1.0, 5 for the v1.1 additions, and 1 for ending a championship early); and the completeness regressions (18, `test_completeness*.cpp`: cost-change replanning, the nitro fuel rule, overlapping outages and boosters, fuel- and checkpoint-feasible pickups, track-file number checks and the race-start gate). We confirmed each of these fails when its fix is reverted.
 
 ## 7.3 Results
 
 | Build | Tests | Checks | Failures | Leaks |
 |---|---|---|---|---|
-| Debug (x64, MSVC 19.51) | 147 | 28 554 | 0 | none reported |
-| Release (x64, /O2) | 147 | 28 554 | 0 | (not instrumented) |
+| Debug (x64, MSVC 19.51) | 148 | 28 573 | 0 | none reported |
+| Release (x64, /O2) | 148 | 28 573 | 0 | (not instrumented) |
 | Experiments' correctness checks (Release) | — | 248 | 0 | — |
 
 Run them with `build/Debug/smartrace_tests.exe` (or `build/Release/…`) from the repository root.
@@ -101,6 +101,14 @@ on MSVC 19.51; these are two distinct environments. The event-label regression
 checks initial, queued, cancelled and applied states on all three circuits and
 reconstructs every frame backwards. The rendering smoke includes initial,
 first-push and rewound event captures.
+
+**Re-run on 9 December 2026** (MSVC 19.51, Windows 150% display scaling),
+after the laptop layout fixes and the new End championship / Abandon race
+action: backend 148/148 tests and 28,573 checks in Debug and Release, GUI
+contracts 370/370, and the rendering smoke 90 checks with zero failures. The
+12 new smoke checks end a running championship from the Paddock and from the
+Championship screen, confirm that a single click does not end it, and confirm
+that Quick race and Race configuration unlock afterwards.
 
 The GUI contract checks cover borrowed-path copies, DNF time formatting, bounded deterministic tick accumulation, real circuit validation, same-endpoint and invalid endpoint searches, equal Dijkstra/A* costs, exact candidate road identities, scalar label sums, structured Lab input-source badges, live resource queries and seeking without advancing race time. Championship checks cover all racers, three circuits, comparator agreement, top-k prefixes and duplicate recording.
 

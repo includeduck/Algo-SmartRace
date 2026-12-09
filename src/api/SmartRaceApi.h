@@ -189,6 +189,12 @@ ApiStatus ApiChampionshipStart();
 // loads the next circuit unless the championship is complete.
 ApiStatus ApiChampionshipNextRace();
 
+// Abandons the running championship: standings are discarded and status
+// reports inactive, so a new championship or a quick race can start. Safe
+// to call when none is running. It does not touch the loaded circuit or a
+// race on it; load a circuit (ApiLoadCircuit) to discard that race too.
+ApiStatus ApiChampionshipEnd();
+
 ChampionshipStatus ApiChampionshipGetStatus();
 
 // Standings sorted by `method`, with that sort's counters. Valid until the

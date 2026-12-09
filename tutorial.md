@@ -123,12 +123,24 @@ risk (difficulty) and obstacles. The preset sets the weights:
 | Button | What it does |
 |---|---|
 | **Start championship** | Starts a 3-race championship on Harbor Loop, then Twin Peaks, then Downtown. Becomes **Continue session** while a championship or race is running |
-| **Quick race** | One race on a circuit you pick (locked during a championship) |
+| **Quick race** | One race on a circuit you pick. While a championship or race is running, this slot becomes **End championship** (or **Abandon race**) |
 | **Algorithm lab** | Opens the Lab, where you can replay every algorithm step by step |
 | **Driver handbook** | A short summary of the rules |
 | **Race configuration** | Settings for the next race (locked during a session) |
 | **Exit** | Closes the game |
 | **View championship standings** | Appears once a championship exists |
+
+**Ending a session.** While a championship or an unfinished race is running,
+Quick race and Race configuration are locked. To unlock them:
+
+1. Go back to the Paddock (the **Paddock** button on any screen).
+2. Press **End championship** (or **Abandon race** for a quick race).
+3. Press it again when it says **Click again to end (progress is lost)**.
+   Leaving the menu instead cancels it.
+4. The standings and the unfinished race are discarded, the circuit is
+   reloaded, and every menu option is available again.
+
+You can also press **End championship** (twice) on the Championship screen.
 
 ### 3.2 Race configuration
 
@@ -284,6 +296,8 @@ to the same moment.
      separates them.
 4. Press **Plan next race** to go to the explorer for the next circuit, then
    **Start race**.
+5. To give up the season, press **End championship**, then press it again to
+   confirm. You return to the Paddock with everything unlocked.
 
 ### 3.8 Algorithm lab
 

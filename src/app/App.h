@@ -22,6 +22,9 @@ public:
     bool Check(ApiStatus status);
     bool LoadCircuit(int index);
     bool StartRace();
+    // Abandons the championship and any unfinished race, then reloads the
+    // current circuit so Quick race and Race configuration unlock again.
+    void EndSession();
     void CaptureResults();
     bool SessionLocked() const;
     bool Available(ScreenId id) const;

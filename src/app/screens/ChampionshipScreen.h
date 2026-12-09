@@ -26,5 +26,6 @@ private:
     int m_page = 0;
     float m_scroll = 0;
     float m_height = 0;
+    bool m_confirmEnd = false;   // End championship needs a second click
     Rectangle m_area = {};
 };

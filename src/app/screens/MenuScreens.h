@@ -6,8 +6,11 @@
 class MainMenuScreen : public Screen
 {
 public:
+    void Enter(App&) override;
     void Update(App&, float) override;
     void Draw(App&) override;
+private:
+    bool m_confirmEnd = false;   // End session needs a second click
 };
 
 class InstructionsScreen : public Screen

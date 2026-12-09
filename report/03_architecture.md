@@ -49,7 +49,10 @@ resets its controls only for a new race serial, so returning from Lab or the
 live Explorer preserves pause, speed, autopilot and the event log.
 
 Circuit replacement, generation loading and race-affecting settings are locked
-while a live race or unfinished championship must be preserved. A failed load
+while a live race or unfinished championship must be preserved. The player
+can release that lock with **End championship** / **Abandon race** (Paddock or
+Championship screen, confirmed by a second click), which calls
+`ApiChampionshipEnd` and reloads the circuit to discard the unfinished race. A failed load
 drops invalid views and shows an actionable error. Results are copied before
 a circuit change. Championship progress is checked before and after recording
 so that a successful award followed by a load failure cannot be awarded twice.

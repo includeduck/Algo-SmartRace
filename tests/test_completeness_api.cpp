@@ -84,3 +84,37 @@ TEST(F05_Api_ACircuitThatFailsValidation_CannotBeRaced)
     CHECK(ApiRaceStart() == ApiStatus::Ok);
     ApiShutdown();
 }
+
+TEST(Api_ChampionshipEnd_FreesTheSession)
+{
+    CHECK(ApiChampionshipEnd() == ApiStatus::NotInitialized);
+    CHECK(ApiInit("data") == ApiStatus::Ok);
+    CHECK(ApiChampionshipEnd() == ApiStatus::Ok);   // nothing running: still fine
+
+    CHECK(ApiChampionshipStart() == ApiStatus::Ok);
+    CHECK(ApiRaceStart() == ApiStatus::Ok);
+    ApiRaceStep(500);
+    CHECK(ApiChampionshipGetStatus().active);
+
+    // Ending mid-race: the championship is gone and cannot record a race.
+    CHECK(ApiChampionshipEnd() == ApiStatus::Ok);
+    ChampionshipStatus status = ApiChampionshipGetStatus();
+    CHECK(!status.active);
+    CHECK_EQ(status.racesCompleted, 0);
+    CHECK_EQ(ApiStandings(SortMethod::Merge).rows.count, 0);
+    CHECK(ApiChampionshipNextRace() == ApiStatus::NotLoaded);
+
+    // Reloading a circuit discards the abandoned race; a quick race runs.
+    CHECK(ApiLoadCircuit(1) == ApiStatus::Ok);
+    CHECK(!ApiRaceOver());
+    CHECK_EQ(ApiRaceSnapshot().timeMs, 0);
+    CHECK(ApiRaceStart() == ApiStatus::Ok);
+
+    // A fresh championship starts from zero on circuit 0.
+    CHECK(ApiChampionshipStart() == ApiStatus::Ok);
+    status = ApiChampionshipGetStatus();
+    CHECK(status.active);
+    CHECK_EQ(status.racesCompleted, 0);
+    CHECK_EQ(status.currentCircuitIndex, 0);
+    ApiShutdown();
+}

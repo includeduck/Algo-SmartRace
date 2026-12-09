@@ -154,3 +154,14 @@ backend side.
 
 Report chapters 04, 05, 06, 07 and 09 describe the new rules and list these as
 bugs found by review; the PDF was regenerated.
+
+## Ending a session (added 9 Dec 2026)
+
+`ApiChampionshipEnd()` abandons the running championship (standings
+discarded, status inactive) and is safe to call when none is running. It
+leaves the loaded circuit alone; `ApiLoadCircuit` then discards any
+unfinished race. The GUI wraps both in `App::EndSession()`, reached from
+the Paddock (Quick race's slot becomes **End championship** / **Abandon
+race** while a session is locked) and from the Championship screen, each
+behind a second confirming click. Covered by
+`Api_ChampionshipEnd_FreesTheSession` and the GUI smoke test.

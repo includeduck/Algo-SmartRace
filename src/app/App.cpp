@@ -79,6 +79,20 @@ bool App::StartRace()
     return true;
 }
 
+void App::EndSession()
+{
+    bool championship = state.championship;
+    Check(ApiChampionshipEnd());
+    state.championship = false;
+    state.raceStarted = false;
+    state.raceRecorded = false;
+    // Loading a circuit discards the abandoned race in the backend.
+    if (LoadCircuit(state.selectedCircuit >= 0 ? state.selectedCircuit : 0))
+    {
+        toast.Show(championship ? "Championship ended. Quick race and Race configuration are available again." : "Race abandoned. Quick race and Race configuration are available again.");
+    }
+}
+
 void App::CaptureResults()
 {
     ResultsView results = ApiRaceResults();

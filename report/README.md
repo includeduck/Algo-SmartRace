@@ -28,7 +28,7 @@ The brief (section 9.2) asks for one PDF with ten parts. This folder holds them 
 **Making the PDF.** Run `python report/build_report.py` from the repository root. It assembles all ten chapters, the architecture figure, actual application captures and measured charts into `report/24I-3071_24I-3000_BSE-5B_Report.pdf`. Dependencies are ReportLab, Pillow and Windows Arial fonts. Keep automated evidence and remaining physical acceptance distinct.
 
 
-## Combined technical report - 21 November 2026
+## Combined technical report - 9 December 2026
 
 All ten chapter sources are now present. Rayyan completed 01–03, appended GUI testing to 07 and limitations to 09, checked the screen mappings in 06, and added the joint conclusion/acknowledgements in 10. The partner's backend chapters and measured results were preserved.
 
