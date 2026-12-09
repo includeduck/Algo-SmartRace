@@ -97,9 +97,26 @@ void App::Go(ScreenId id)
     m_screens[static_cast<int>(id)]->Update(*this, 0);
 }
 
+namespace
+{
+    // Laptop screens at 125-150% scaling give roughly 600-700 logical pixels
+    // of height; a slimmer header and footer leave that space to the screens.
+    bool Compact()
+    {
+        return GetScreenHeight() < 760;
+    }
+
+    float HeaderHeight()
+    {
+        return Compact() ? 58.0f : 84.0f;
+    }
+}
+
 Rectangle App::Content() const
 {
-    return { 28, 110, static_cast<float>(GetScreenWidth() - 56), static_cast<float>(GetScreenHeight() - 160) };
+    float top = HeaderHeight() + (Compact() ? 18.0f : 26.0f);
+    float bottom = Compact() ? 38.0f : 50.0f;
+    return { 28, top, static_cast<float>(GetScreenWidth() - 56), static_cast<float>(GetScreenHeight()) - top - bottom };
 }
 
 void App::Update(float dt)
@@ -111,15 +128,26 @@ void App::Update(float dt)
 void App::Draw()
 {
     Ui::Begin();
-    DrawRectangle(0, 0, GetScreenWidth(), 84, Ui::Panel);
-    Ui::Label(28, 21, "SMART / RACE", 28, Ui::Accent);
-    Ui::Label(28, 56, "THE ALGORITHMIC RACING CHAMPIONSHIP", 13, Ui::Muted);
+    float header = HeaderHeight();
+    DrawRectangle(0, 0, GetScreenWidth(), static_cast<int>(header), Ui::Panel);
+    DrawLine(0, static_cast<int>(header), GetScreenWidth(), static_cast<int>(header), Ui::Border);
+    if (Compact())
+    {
+        Ui::Label(28, 17, "SMART / RACE", 24, Ui::Accent);
+        float subtitleX = 28 + MeasureText("SMART / RACE", 24) + 28.0f;
+        if (GetScreenWidth() >= 900) Ui::Label(subtitleX, 24, "THE ALGORITHMIC RACING CHAMPIONSHIP", 13, Ui::Muted);
+    }
+    else
+    {
+        Ui::Label(28, 21, "SMART / RACE", 28, Ui::Accent);
+        Ui::Label(28, 56, "THE ALGORITHMIC RACING CHAMPIONSHIP", 13, Ui::Muted);
+    }
     const char* titles[] = { "Paddock", "Driver handbook", "Race configuration", "Choose a circuit", "Track explorer", "Live race", "Race results", "Championship", "Algorithm lab" };
-    Ui::Label(static_cast<float>(GetScreenWidth() - 270), 32, titles[static_cast<int>(m_current)], 20);
+    Ui::LabelRight(static_cast<float>(GetScreenWidth() - 28), (header - 20) / 2, titles[static_cast<int>(m_current)], 20);
     m_screens[static_cast<int>(m_current)]->Draw(*this);
     char footer[160];
     snprintf(footer, sizeof(footer), "OFFLINE  /  DETERMINISTIC  /  API v%d.%d       TAB focus  |  ENTER activate", SMARTRACE_API_VERSION / 10, SMARTRACE_API_VERSION % 10);
-    Ui::Label(28, static_cast<float>(GetScreenHeight() - 25), footer, 14, Ui::Muted);
+    Ui::Label(28, static_cast<float>(GetScreenHeight() - (Compact() ? 24 : 30)), footer, 14, Ui::Muted);
     toast.Draw();
     Ui::End();
 }

@@ -3,6 +3,7 @@
 #include "ui/Theme.h"
 #include "ui/Format.h"
 #include <cstdio>
+#include <cstring>
 
 void RaceScreen::Enter(App& app)
 {
@@ -208,20 +209,20 @@ void RaceScreen::Draw(App& app)
     Ui::BeginClip(m_details);
     float y = c.y + 108 - m_scroll;
     snprintf(line, sizeof(line), "Preset: %s", Format::PresetName(static_cast<Preset>(m_preset)));
-    Ui::Button(13, { x, y, width, 32 }, line);
-    Ui::Button(14, { x, y + 44, width, 32 }, "Compare live race routes");
-    y += 94;
+    Ui::Button(13, { x, y, width * 0.58f - 5, 32 }, line);
+    Ui::Button(14, { x + width * 0.58f + 5, y, width * 0.42f - 5, 32 }, "Routes");
+    y += 46;
     snprintf(line, sizeof(line), "FUEL  %.1f / 100", m_human.fuelTenths / 10.0);
     Ui::Label(x, y, line, 19);
-    Ui::Bar({ x, y + 28, width, 10 }, m_human.fuelTenths / 1000.0f, m_human.fuelTenths < 250 ? Ui::Danger : Ui::Accent);
+    Ui::LabelRight(x + width, y + 2, Format::State(m_human.state), 16, Ui::Muted);
+    Ui::Bar({ x, y + 26, width, 10 }, m_human.fuelTenths / 1000.0f, m_human.fuelTenths < 250 ? Ui::Danger : Ui::Accent);
     snprintf(line, sizeof(line), "NITRO  %d / 3%s", m_human.nitroCharges, m_human.nitroActive ? "  ACTIVE" : "");
-    Ui::Label(x, y + 56, line, 19, Ui::Gold);
-    Ui::Label(x, y + 92, Format::State(m_human.state), 18, Ui::Muted);
+    Ui::Label(x, y + 48, line, 19, Ui::Gold);
     snprintf(line, sizeof(line), "%dx playback", m_speed);
-    Ui::Button(6, { x, y + 128, width / 2 - 5, 34 }, line);
-    Ui::Button(11, { x + width / 2 + 5, y + 128, width / 2 - 5, 34 }, "1 tick", m_paused && !NeedsDecision());
-    if (!m_autopilot) Ui::Button(12, { x, y + 171, width, 32 }, m_waiting ? "Stop waiting / choose road" : "Wait for a road to reopen");
-    y += m_autopilot ? 182 : 220;
+    Ui::Button(6, { x, y + 80, width / 2 - 5, 32 }, line);
+    Ui::Button(11, { x + width / 2 + 5, y + 80, width / 2 - 5, 32 }, "1 tick", m_paused && !NeedsDecision());
+    if (!m_autopilot) Ui::Button(12, { x, y + 120, width, 32 }, m_waiting ? "Stop waiting / choose road" : "Wait for a road to reopen");
+    y += m_autopilot ? 128 : 166;
     if (m_refuelPopup)
     {
         Ui::Label(x, y, "FUEL STATION", 19, Ui::Gold);
@@ -248,13 +249,14 @@ void RaceScreen::Draw(App& app)
     else
     {
         Ui::Label(x, y, "RUNNING ORDER", 18, Ui::Accent);
-        y += 30;
+        y += 28;
         for (int i = 0; i < m_order.rows.count; ++i)
         {
             const ResultRowView& r = m_order.rows[i];
+            bool human = r.racerId == m_human.id;
             snprintf(line, sizeof(line), "%d   %s", r.finishPosition, r.racerId >= 0 && r.racerId < 10 ? app.state.racerNames[r.racerId] : "?");
-            Ui::Label(x, y, line, 17);
-            y += 25;
+            Ui::Label(x, y, line, 17, human ? Ui::Accent : Ui::Text);
+            y += 23;
         }
     }
     y += 22;
@@ -273,6 +275,11 @@ void RaceScreen::Draw(App& app)
     }
     m_detailHeight = y - m_details.y + m_scroll;
     Ui::EndClip();
+    if (m_detailHeight > m_details.height + 4)
+    {
+        DrawRectangleRec({ m_details.x, m_details.y + m_details.height - 20, m_details.width, 20 }, Ui::Background);
+        Ui::Label(m_details.x, m_details.y + m_details.height - 17, m_scroll > 0 ? "Scroll / PgUp / PgDn" : "Scroll for running order and log", 14, Ui::Gold);
+    }
     if (m_paused || NeedsDecision() || m_refuelPopup)
     {
         Ui::Label(m_map.bounds.x + 18, m_map.bounds.y + 42, m_paused ? "PAUSED" : "AWAITING YOUR DECISION", 22, Ui::Gold);
@@ -318,16 +325,29 @@ void ResultsScreen::Draw(App& app)
 {
     Rectangle c = app.Content();
     Ui::Label(c.x, c.y, "Race classification", 32, Ui::Accent);
-    Ui::Label(c.x, c.y + 58, "POS / DRIVER              STATUS          FINISH             BEST LAP       POINTS", 17, Ui::Muted);
+    // One x position per column so headers and values line up at any width.
+    float table = c.width < 900 ? c.width : 900;
+    float columns[] = { 0, 0.07f, 0.37f, 0.56f, 0.75f, 0.92f };
+    const char* headers[] = { "POS", "DRIVER", "STATUS", "FINISH", "BEST LAP", "PTS" };
+    for (int k = 0; k < 6; ++k) Ui::Label(c.x + columns[k] * table, c.y + 58, headers[k], 16, Ui::Muted);
+    DrawLine(static_cast<int>(c.x), static_cast<int>(c.y + 84), static_cast<int>(c.x + table + 40), static_cast<int>(c.y + 84), Ui::Border);
+    int size = c.width < 950 ? 17 : 20;
     Ui::BeginClip({ c.x, c.y + 90, c.width, c.height - 155 });
     for (int i = 0; i < app.state.resultCount; ++i)
     {
         const ResultRowView& r = app.state.resultRows[i];
-        char line[256], finish[32], lap[32];
+        char position[8], points[16], finish[32], lap[32];
         Format::Time(finish, sizeof(finish), r.finishTimeMs);
         Format::Time(lap, sizeof(lap), r.bestLapTimeMs);
-        snprintf(line, sizeof(line), "%2d  %-12s  %-10s  %s    %s     %d", r.finishPosition, r.racerId >= 0 && r.racerId < 10 ? app.state.racerNames[r.racerId] : "?", r.status == 0 ? "Finished" : (r.status == 1 ? "DNF" : "Time limit"), finish, lap, r.pointsAwarded);
-        Ui::Label(c.x, c.y + 100 + i * 36 - m_scroll, line, c.width < 950 ? 16 : 20);
+        snprintf(position, sizeof(position), "%d", r.finishPosition);
+        snprintf(points, sizeof(points), "%d", r.pointsAwarded);
+        const char* name = r.racerId >= 0 && r.racerId < 10 ? app.state.racerNames[r.racerId] : "?";
+        const char* status = r.status == 0 ? "Finished" : (r.status == 1 ? "DNF" : "Time limit");
+        float rowY = c.y + 100 + i * 36 - m_scroll;
+        bool human = strcmp(name, "You") == 0;
+        Color color = human ? Ui::Accent : Ui::Text;
+        const char* cells[] = { position, name, status, finish, lap, points };
+        for (int k = 0; k < 6; ++k) Ui::Label(c.x + columns[k] * table, rowY, cells[k], size, k == 2 && r.status != 0 ? Ui::Danger : color);
     }
     Ui::EndClip();
     float y = c.y + c.height - 52;

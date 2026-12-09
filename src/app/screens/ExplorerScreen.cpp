@@ -243,9 +243,8 @@ void ExplorerScreen::Details(App&, float x, float& y, float width)
     if (m_tab == 3 || m_tab == 4)
     {
         row(m_tab == 3 ? "ROUTE PLANNER / API v1.1" : "RESOURCE PLANNER", Ui::Accent);
-        Ui::Number({ x + 90, y, width - 90, 34 }, "Preset", &m_preset, 0, 3);
+        Ui::Choice({ x + 90, y, width - 90, 34 }, "Preset", &m_preset, Format::kPresetNames, 4);
         y += 46;
-        row(Format::PresetName(static_cast<Preset>(m_preset)), Ui::Gold);
     }
     if (m_tab == 3)
     {
@@ -260,9 +259,8 @@ void ExplorerScreen::Details(App&, float x, float& y, float width)
             row("Endpoint search does not force checkpoints. Click target; Shift-click source.", Ui::Muted);
         }
         else if (m_live) row("Lap summary is the Start baseline. Race alternatives below use your live progress.", Ui::Gold);
-        Ui::Number({ x + 90, y, width - 90, 34 }, "Method", &m_algorithm, 0, 1);
+        Ui::Choice({ x + 90, y, width - 90, 34 }, "Method", &m_algorithm, Format::kRouteMethodNames, 2);
         y += 46;
-        row(m_algorithm == 0 ? "Dijkstra" : "A*", Ui::Gold);
         Ui::Button(20, { x, y, width, 36 }, "Compute and compare");
         y += 54;
         if (!m_route.found)
@@ -400,5 +398,9 @@ void ExplorerScreen::Draw(App& app)
     Details(app, m_details.x + 16, y, m_details.width - 32);
     m_detailHeight = y - m_details.y + m_scroll;
     Ui::EndClip();
-    if (m_detailHeight > m_details.height) Ui::Label(m_details.x + 12, m_details.y + m_details.height - 19, "Scroll / PgUp / PgDn for more", 14, Ui::Gold);
+    if (m_detailHeight > m_details.height)
+    {
+        DrawRectangleRec({ m_details.x + 2, m_details.y + m_details.height - 26, m_details.width - 4, 24 }, Ui::Panel);
+        Ui::Label(m_details.x + 12, m_details.y + m_details.height - 19, "Scroll / PgUp / PgDn for more", 14, Ui::Gold);
+    }
 }

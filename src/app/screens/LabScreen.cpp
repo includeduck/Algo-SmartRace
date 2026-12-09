@@ -9,6 +9,23 @@
 
 namespace
 {
+    const int kMaxVertexChoices = 129;
+    char g_vertexNames[kMaxVertexChoices][16];
+    const char* g_vertexChoices[kMaxVertexChoices];
+
+    // Choice entries for a vertex field where -1 means "backend default".
+    int VertexChoices(int vertexCount)
+    {
+        int count = vertexCount + 1 < kMaxVertexChoices ? vertexCount + 1 : kMaxVertexChoices;
+        for (int i = 0; i < count; ++i)
+        {
+            if (i == 0) snprintf(g_vertexNames[i], sizeof(g_vertexNames[i]), "Auto");
+            else snprintf(g_vertexNames[i], sizeof(g_vertexNames[i]), "V%d", i - 1);
+            g_vertexChoices[i] = g_vertexNames[i];
+        }
+        return count;
+    }
+
     const char* kNames[] = { "BFS", "DFS", "Dijkstra", "A*", "Kruskal MST", "Track generator", "Knapsack DP", "Greedy pickup", "Refuelling DP", "Merge sort", "Quick sort", "Heap sort", "Event priority queue" };
 }
 
@@ -151,8 +168,10 @@ void LabScreen::Update(App& app, float dt)
     Rectangle c = app.Content();
     float side = c.width > 1000 ? 320.0f : 260.0f;
     m_details = { c.x, c.y + 58, side, c.height - 120 };
-    m_visual = { c.x + side + 16, c.y + 58, c.width - side - 16, (c.height - 136) * 0.58f };
-    m_pseudocode = { m_visual.x, m_visual.y + m_visual.height + 12, m_visual.width, (c.height - 136) * 0.42f };
+    // On short windows the trace view gets the larger share; pseudocode scrolls.
+    float share = c.height < 560 ? 0.64f : 0.58f;
+    m_visual = { c.x + side + 16, c.y + 58, c.width - side - 16, (c.height - 136) * share };
+    m_pseudocode = { m_visual.x, m_visual.y + m_visual.height + 12, m_visual.width, (c.height - 136) * (1 - share) };
     m_map.bounds = m_visual;
     m_map.Update();
     if (CheckCollisionPointRec(GetMousePosition(), m_details)) m_scroll -= GetMouseWheelMove() * 40;
@@ -182,19 +201,21 @@ void LabScreen::Inputs(App& app, float x, float& y, float width)
     y += 46;
     if (m_module <= 3)
     {
-        int max = ApiGetGraph().vertices.count - 1;
-        if (max < 0) max = 0;
-        Ui::Number({ x + 90, y, width - 90, 32 }, "Source", &m_input.source, -1, max);
+        int choices = VertexChoices(ApiGetGraph().vertices.count);
+        int source = m_input.source + 1;
+        Ui::Choice({ x + 90, y, width - 90, 32 }, "Source", &source, g_vertexChoices, choices);
+        m_input.source = source - 1;
         y += 46;
-        Ui::Number({ x + 90, y, width - 90, 32 }, "Target", &m_input.target, -1, max);
+        int target = m_input.target + 1;
+        Ui::Choice({ x + 90, y, width - 90, 32 }, "Target", &target, g_vertexChoices, choices);
+        m_input.target = target - 1;
         y += 46;
-        row("-1 uses backend defaults. BFS minimizes road count; weighted searches optimize scalar cost.");
+        row("Auto uses the backend's default endpoints. BFS minimizes road count; weighted searches optimize scalar cost.");
     }
     if (m_module == 2 || m_module == 3 || (m_module >= 6 && m_module <= 8))
     {
-        Ui::Number({ x + 90, y, width - 90, 32 }, "Preset", &m_preset, 0, 3);
+        Ui::Choice({ x + 90, y, width - 90, 32 }, "Preset", &m_preset, Format::kPresetNames, 4);
         y += 44;
-        row(Format::PresetName(static_cast<Preset>(m_preset)), Ui::Gold);
     }
     if (m_module == 6 || m_module == 7)
     {
@@ -325,6 +346,11 @@ void LabScreen::Draw(App& app)
     Inputs(app, m_details.x + 14, y, m_details.width - 28);
     m_detailHeight = y - m_details.y + m_scroll;
     Ui::EndClip();
+    if (m_detailHeight > m_details.height + 4)
+    {
+        DrawRectangleRec({ m_details.x + 2, m_details.y + m_details.height - 22, m_details.width - 4, 20 }, Ui::Panel);
+        Ui::Label(m_details.x + 14, m_details.y + m_details.height - 19, "Scroll / PgUp / PgDn for more", 14, Ui::Gold);
+    }
     if (m_ready)
     {
         if (m_frame.kind == LabFrameKind::Graph)

@@ -213,6 +213,46 @@ bool Ui::Number(Rectangle bounds, const char* label, int* value, int min, int ma
     return true;
 }
 
+bool Ui::Choice(Rectangle bounds, const char* label, int* value, const char* const* names, int count)
+{
+    bool visible = !g_clipped || (bounds.y >= g_clip.y && bounds.y + bounds.height <= g_clip.y + g_clip.height);
+    if (!visible || count <= 0) return false;
+    bool lockMouse = g_clipped && !CheckCollisionPointRec(GetMousePosition(), g_clip);
+    if (lockMouse) GuiLock();
+    int index = g_count++;
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), bounds)) g_focus = index;
+    if (label && label[0])
+    {
+        int size = 18;
+        Label(bounds.x - MeasureText(label, size) - 10, bounds.y + (bounds.height - size) / 2, label, size);
+    }
+    float arrow = bounds.height;
+    int before = *value;
+    if (GuiButton({ bounds.x, bounds.y, arrow, bounds.height }, "<")) --*value;
+    if (GuiButton({ bounds.x + bounds.width - arrow, bounds.y, arrow, bounds.height }, ">")) ++*value;
+    Rectangle middle = { bounds.x + arrow + 4, bounds.y, bounds.width - 2 * arrow - 8, bounds.height };
+    DrawRectangleRec(middle, Panel);
+    DrawRectangleLinesEx(middle, 1, Border);
+    if (index == g_focus)
+    {
+        DrawRectangleLinesEx(bounds, 1, Accent);
+        if (IsKeyPressed(KEY_LEFT)) --*value;
+        if (IsKeyPressed(KEY_RIGHT)) ++*value;
+    }
+    *value = ((*value % count) + count) % count;
+    const char* name = names[*value];
+    int size = 18;
+    while (size > 12 && MeasureText(name, size) > middle.width - 8) --size;
+    Label(middle.x + (middle.width - MeasureText(name, size)) / 2, middle.y + (middle.height - size) / 2, name, size, Accent);
+    if (lockMouse) GuiUnlock();
+    return *value != before;
+}
+
+void Ui::LabelRight(float right, float y, const char* text, int size, Color color)
+{
+    Label(right - MeasureText(text, size), y, text, size, color);
+}
+
 void Ui::TextBox(Rectangle bounds, char* text, int size, bool* editing)
 {
     bool visible = !g_clipped || (bounds.y >= g_clip.y && bounds.y + bounds.height <= g_clip.y + g_clip.height);

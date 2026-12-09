@@ -16,11 +16,13 @@ namespace Format
         snprintf(text, size, "%d:%02d.%03d", ms / 60000, (ms / 1000) % 60, ms % 1000);
     }
 
+    const char* const kPresetNames[] = { "Balanced", "Speed", "Economy", "Safety" };
+    const char* const kRouteMethodNames[] = { "Dijkstra", "A*" };
+
     inline const char* PresetName(Preset p)
     {
-        const char* names[] = { "Balanced", "Speed", "Economy", "Safety" };
         int i = static_cast<int>(p);
-        return i >= 0 && i < 4 ? names[i] : "Unknown";
+        return i >= 0 && i < 4 ? kPresetNames[i] : "Unknown";
     }
 
     inline const char* State(RacerState s)

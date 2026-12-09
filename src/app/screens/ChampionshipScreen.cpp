@@ -39,7 +39,7 @@ void ChampionshipScreen::Update(App& app, float)
         m_scroll = 0;
     }
     Rectangle c = app.Content();
-    m_area = { c.x, c.y + 162, c.width, c.height - 172 };
+    m_area = { c.x, c.y + 104, c.width, c.height - 104 };
     if (CheckCollisionPointRec(GetMousePosition(), m_area)) m_scroll -= GetMouseWheelMove() * 40;
     if (IsKeyPressed(KEY_PAGE_DOWN)) m_scroll += 180;
     if (IsKeyPressed(KEY_PAGE_UP)) m_scroll -= 180;
@@ -68,9 +68,9 @@ void ChampionshipScreen::Draw(App& app)
     char line[256];
     if (m_status.complete) snprintf(line, sizeof(line), "CHAMPION / %s", m_status.championId >= 0 && m_status.championId < 10 ? app.state.racerNames[m_status.championId] : "?");
     else snprintf(line, sizeof(line), "%d / %d RACES COMPLETE", m_status.racesCompleted, m_status.racesTotal);
-    Ui::Label(c.x, c.y + 60, line, 28, Ui::Accent);
-    Ui::Button(20, { c.x, c.y + 110, 230, 34 }, "Standings and top-k", true, m_page == 0);
-    Ui::Button(21, { c.x + 245, c.y + 110, 230, 34 }, "History and tie-breaks", true, m_page == 1);
+    Ui::Label(c.x + 150, c.y + 4, line, 28, Ui::Accent);
+    Ui::Button(20, { c.x, c.y + 54, 230, 34 }, "Standings and top-k", true, m_page == 0);
+    Ui::Button(21, { c.x + 245, c.y + 54, 230, 34 }, "History and tie-breaks", true, m_page == 1);
     Ui::Card(m_area);
     Ui::BeginClip(m_area);
     float x = m_area.x + 16;
@@ -129,7 +129,16 @@ void ChampionshipScreen::Draw(App& app)
     }
     else
     {
-        Ui::Number({ x + 150, y, 160, 34 }, "History index", &m_historyIndex, 0, m_status.racesCompleted > 0 ? m_status.racesCompleted - 1 : 0);
+        char raceNames[16][16];
+        const char* raceChoices[16];
+        int races = m_status.racesCompleted > 0 ? m_status.racesCompleted : 1;
+        if (races > 16) races = 16;
+        for (int i = 0; i < races; ++i)
+        {
+            snprintf(raceNames[i], sizeof(raceNames[i]), "Race %d", i + 1);
+            raceChoices[i] = raceNames[i];
+        }
+        Ui::Choice({ x + 150, y, 200, 34 }, "Recorded race", &m_historyIndex, raceChoices, races);
         y += 58;
         if (m_history.rows.count == 0) Ui::Label(x, y, "No recorded races.", 18, Ui::Muted);
         for (int i = 0; i < m_history.rows.count; ++i)
@@ -137,16 +146,21 @@ void ChampionshipScreen::Draw(App& app)
             const ResultRowView& r = m_history.rows[i];
             char finish[32];
             Format::Time(finish, sizeof(finish), r.finishTimeMs);
-            snprintf(line, sizeof(line), "%d / Racer %d / %s / %d points", r.finishPosition, r.racerId, finish, r.pointsAwarded);
+            const char* name = r.racerId >= 0 && r.racerId < 10 ? app.state.racerNames[r.racerId] : "?";
+            snprintf(line, sizeof(line), "%d / %s / %s / %d points", r.finishPosition, name, finish, r.pointsAwarded);
             Ui::Label(x, y, line, 18);
             y += 32;
         }
         y += 40;
         Ui::Label(x, y, "TIE-BREAK EXPLAINER", 21, Ui::Accent);
         y += 42;
-        Ui::Number({ x + 150, y, 160, 34 }, "Racer A", &m_racerA, 0, m_standings.rows.count > 0 ? m_standings.rows.count - 1 : 0);
+        const char* racers[10];
+        int racerCount = m_standings.rows.count > 0 ? m_standings.rows.count : 1;
+        if (racerCount > 10) racerCount = 10;
+        for (int i = 0; i < racerCount; ++i) racers[i] = app.state.racerNames[i][0] ? app.state.racerNames[i] : "?";
+        Ui::Choice({ x + 150, y, 200, 34 }, "Racer A", &m_racerA, racers, racerCount);
         y += 46;
-        Ui::Number({ x + 150, y, 160, 34 }, "Racer B", &m_racerB, 0, m_standings.rows.count > 0 ? m_standings.rows.count - 1 : 0);
+        Ui::Choice({ x + 150, y, 200, 34 }, "Racer B", &m_racerB, racers, racerCount);
         y += 46;
         Ui::Button(3, { x, y, 310, 34 }, "Explain distinguishing criterion");
         y += 54;
@@ -158,5 +172,9 @@ void ChampionshipScreen::Draw(App& app)
     }
     m_height = y - m_area.y + m_scroll;
     Ui::EndClip();
-    Ui::Label(c.x + c.width - 220, c.y + c.height - 10, "Scroll / PgUp / PgDn", 15, Ui::Gold);
+    if (m_height > m_area.height)
+    {
+        DrawRectangleRec({ m_area.x + 2, m_area.y + m_area.height - 22, m_area.width - 4, 20 }, Ui::Panel);
+        Ui::LabelRight(m_area.x + m_area.width - 12, m_area.y + m_area.height - 19, "Scroll / PgUp / PgDn for more", 14, Ui::Gold);
+    }
 }

@@ -26,8 +26,10 @@ namespace
 
 float MapView::Scale() const
 {
-    float sx = (bounds.width - 80) / m_spanX;
-    float sy = (bounds.height - 80) / m_spanY;
+    // Small views (the Lab trace panel) lose too much to a fixed 80 px margin.
+    float pad = bounds.height < 400 ? 56.0f : 80.0f;
+    float sx = (bounds.width - pad) / m_spanX;
+    float sy = (bounds.height - pad) / m_spanY;
     return (sx < sy ? sx : sy) * m_zoom;
 }
 
@@ -174,6 +176,8 @@ void MapView::Draw(GraphView graph, ArrayView<int> edges, ArrayView<int> vertice
         else if (v.type == VertexType::FuelStation) snprintf(label, sizeof(label), "F%d%s", v.id, v.active ? "" : " OFF");
         else if (v.type == VertexType::NitroPickup) snprintf(label, sizeof(label), "N%d%s", v.id, v.active ? "" : " OFF");
         else snprintf(label, sizeof(label), "V%d", v.id);
+        // A dark plate keeps names readable where roads and cost labels cross.
+        DrawRectangleRec({ p.x + 10, p.y - 10, static_cast<float>(MeasureText(label, 16) + 5), 18 }, Color{ 15, 20, 30, 200 });
         Ui::Label(p.x + 12, p.y - 9, label, 16, color);
     }
     Ui::Label(bounds.x + 14, bounds.y + 12, "SCROLL zoom  /  MIDDLE drag  /  F fit", 16, Ui::Muted);
@@ -191,7 +195,9 @@ void MapView::Cars(RaceSnapshot snapshot) const
         DrawRectanglePro({ p.x, p.y, 24, 13 }, { 12, 6.5f }, static_cast<float>(r.heading * 180 / PI), color);
         char label[32];
         snprintf(label, sizeof(label), "%d %s", r.livePosition, r.name);
-        Ui::Label(p.x + 14, p.y - 22 - (i % 3) * 15.0f, label, 15, color);
+        float labelY = p.y - 24 - (i % 3) * 17.0f;
+        DrawRectangleRec({ p.x + 12, labelY - 1, static_cast<float>(MeasureText(label, 15) + 5), 17 }, Color{ 15, 20, 30, 220 });
+        Ui::Label(p.x + 14, labelY, label, 15, color);
     }
     EndScissorMode();
 }

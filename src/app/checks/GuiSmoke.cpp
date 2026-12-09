@@ -2,11 +2,13 @@
 #include "ui/Theme.h"
 #include "rlgl.h"
 #include <cstdio>
+#include <cstdlib>
 
 namespace
 {
     int g_failures = 0;
     int g_checks = 0;
+    const char* g_outDir = "report/screenshots";
 
     void Check(bool pass, const char* name)
     {
@@ -41,7 +43,7 @@ namespace
             Frame(app);
         }
         char path[256];
-        snprintf(path, sizeof(path), "report/screenshots/%s.png", name);
+        snprintf(path, sizeof(path), "%s/%s.png", g_outDir, name);
         // TakeScreenshot strips directory components in raylib 5.5.
         // Export the real framebuffer explicitly to the report directory.
         Image screenshot = { rlReadScreenPixels(Ui::CanvasWidth(), Ui::CanvasHeight()), Ui::CanvasWidth(), Ui::CanvasHeight(), 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 };
@@ -74,13 +76,28 @@ namespace
     }
 }
 
-int main()
+// Usage: smartrace_gui_smoke [width height [outDir]]
+// Defaults: 1600x900 into report/screenshots. A smaller size reproduces a
+// laptop window (e.g. 1240 600 for a 1920x1080 screen at 150% scaling)
+// without overwriting the report's captures when outDir is given.
+int main(int argc, char** argv)
 {
+    int width = 1600;
+    int height = 900;
+    if (argc >= 3)
+    {
+        width = atoi(argv[1]);
+        height = atoi(argv[2]);
+    }
+    if (argc >= 4)
+    {
+        g_outDir = argv[3];
+    }
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_WINDOW_HIGHDPI);
-    InitWindow(1600, 900, "SmartRace automated GUI smoke test");
+    InitWindow(width, height, "SmartRace automated GUI smoke test");
     SetTargetFPS(60);
     Ui::Init();
-    MakeDirectory("report/screenshots");
+    MakeDirectory(g_outDir);
     App app;
     app.Init();
     Check(app.state.dataReady, "Real circuit data loads");

@@ -30,5 +30,9 @@ namespace Ui
     float Wrap(Rectangle bounds, const char* text, int size = 18, Color color = Muted);
     void Bar(Rectangle bounds, float fraction, Color color);
     bool Number(Rectangle bounds, const char* label, int* value, int min, int max);
+    // Cycles *value through 0..count-1 and shows names[*value] instead of the index.
+    // The label is drawn right-aligned to the left of bounds, like Number.
+    bool Choice(Rectangle bounds, const char* label, int* value, const char* const* names, int count);
+    void LabelRight(float right, float y, const char* text, int size = 18, Color color = Text);
     void TextBox(Rectangle bounds, char* text, int size, bool* editing);
 }

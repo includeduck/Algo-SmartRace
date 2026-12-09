@@ -49,30 +49,53 @@ void MainMenuScreen::Draw(App& app)
     Rectangle c = app.Content();
     bool wide = c.width > 1050;
     float menuWidth = wide ? 430.0f : c.width;
-    Ui::Label(c.x, c.y + 12, "EVERY TURN IS A DECISION.", wide ? 38 : 30);
-    Ui::Wrap({ c.x, c.y + 68, menuWidth, 90 }, "Read the network. Plan your resources. Race a changing track.", 20);
-    if (!app.state.dataReady) Ui::Button(8, { c.x + menuWidth - 140, c.y + 88, 140, 32 }, "Retry data load");
+    bool tall = c.height >= 560;
+    // The headline wraps inside the menu column so it never runs under the card.
+    float y = Ui::Wrap({ c.x, c.y + 4, menuWidth, 120 }, "EVERY TURN IS A DECISION.", tall ? 38 : 30, Ui::Text);
+    y = Ui::Wrap({ c.x, y + 2, menuWidth, 70 }, "Read the network. Plan your resources. Race a changing track.", tall ? 20 : 18);
+    y += 6;
+    if (!app.state.dataReady)
+    {
+        Ui::Button(8, { c.x, y, menuWidth, 32 }, "Retry data load");
+        y += 42;
+    }
     const char* names[] = { app.SessionLocked() ? "Continue session" : "Start championship", "Quick race", "Algorithm lab", "Driver handbook", "Race configuration", "Exit" };
-    float gap = c.height < 560 ? 45.0f : 53.0f;
-    float start = c.height < 560 ? 125.0f : 150.0f;
+    bool standings = ApiChampionshipGetStatus().active;
+    int rows = 6 + (standings ? 1 : 0) + (app.Available(ScreenId::Race) ? 0 : 1);
+    float gap = (c.y + c.height - y) / rows;
+    if (gap > 53) gap = 53;
+    float height = gap - 10 < 40 ? gap - 10 : 40;
+    if (height < 26) height = 26;
     for (int i = 0; i < 6; ++i)
     {
         bool enabled = i != 1 || !app.SessionLocked();
         if (i == 0 || i == 1) enabled = enabled && app.Available(ScreenId::Race) && app.state.dataReady;
         if (i == 2) enabled = app.Available(ScreenId::Lab) && app.state.dataReady;
         if (i == 4) enabled = !app.SessionLocked();
-        Ui::Button(i + 1, { c.x, c.y + start + i * gap, menuWidth, 38 }, names[i], enabled, i == 0);
+        Ui::Button(i + 1, { c.x, y, menuWidth, height }, names[i], enabled, i == 0);
+        y += gap;
     }
-    if (!app.Available(ScreenId::Race)) Ui::Button(7, { c.x, c.y + 475, menuWidth, 40 }, "Explore loaded circuit", app.state.dataReady);
-    if (ApiChampionshipGetStatus().active) Ui::Button(9, { c.x, c.y + start + 6 * gap, menuWidth, 32 }, "View championship standings");
+    if (standings)
+    {
+        Ui::Button(9, { c.x, y, menuWidth, height }, "View championship standings");
+        y += gap;
+    }
+    if (!app.Available(ScreenId::Race)) Ui::Button(7, { c.x, y, menuWidth, height }, "Explore loaded circuit", app.state.dataReady);
     if (wide)
     {
-        Rectangle r = { c.x + 475, c.y + 10, c.width - 475, c.height - 20 };
+        Rectangle r = { c.x + 475, c.y, c.width - 475, c.height };
         Ui::Card(r);
-        Ui::Label(r.x + 30, r.y + 32, "THE CHAMPIONSHIP", 26, Ui::Accent);
-        Ui::Wrap({ r.x + 30, r.y + 92, r.width - 60, 150 }, "01  PLAN\nExplore junctions, compare weighted routes and review fuel stops.\n\n02  RACE\nReact to closures, use nitro and choose your next road.", 20);
-        Ui::Wrap({ r.x + 30, r.y + 280, r.width - 60, 150 }, "03  UNDERSTAND\nReplay the same algorithms used in gameplay.\n\n04  REVIEW\nCompare rankings and retrieve the top racers with a heap.", 20);
-        Ui::Label(r.x + 30, r.y + r.height - 55, "3 CIRCUITS   /   12 ALGORITHM FAMILIES", 18, Ui::Gold);
+        Ui::Label(r.x + 30, r.y + 26, "THE CHAMPIONSHIP", 26, Ui::Accent);
+        int size = r.height < 520 ? 18 : 20;
+        float end = Ui::Wrap({ r.x + 30, r.y + 76, r.width - 60, r.height - 130 },
+            "01  PLAN\nExplore junctions, compare weighted routes and review fuel stops.\n\n"
+            "02  RACE\nReact to closures, use nitro and choose your next road.\n\n"
+            "03  UNDERSTAND\nReplay the same algorithms used in gameplay.\n\n"
+            "04  REVIEW\nCompare rankings and retrieve the top racers with a heap.", size);
+        char stats[96];
+        snprintf(stats, sizeof(stats), "%d CIRCUITS   /   12 ALGORITHM FAMILIES", ApiCircuitCount());
+        float statsY = r.y + r.height - 44;
+        if (end < statsY) Ui::Label(r.x + 30, statsY, stats, 18, Ui::Gold);
     }
 }
 
@@ -152,8 +175,7 @@ void SettingsScreen::Draw(App& app)
     float y = c.y + 76 - m_settingsScroll;
     Ui::Number({ x, y, 220, 36 }, "Laps", &m_draft.laps, 2, 3);
     Ui::Number({ x, y + 56, 220, 36 }, "Opponents", &m_draft.opponentCount, 3, 9);
-    Ui::Number({ x, y + 112, 220, 36 }, "Preset 0..3", &m_preset, 0, 3);
-    Ui::Label(x + 240, y + 120, Format::PresetName(static_cast<Preset>(m_preset)), 18, Ui::Accent);
+    Ui::Choice({ x, y + 112, 220, 36 }, "Driving preset", &m_preset, Format::kPresetNames, 4);
     Ui::Number({ x, y + 168, 220, 36 }, "Starting nitro", &m_draft.startNitroCharges, 0, 3);
     Ui::Label(c.x, y + 232, "Reserved seed", 18);
     Ui::TextBox({ x, y + 224, 260, 38 }, m_seed, sizeof(m_seed), &m_seedEdit);
