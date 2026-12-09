@@ -93,6 +93,10 @@ This produces, under `build/`:
 
 ## Run
 
+New to the game? [tutorial.md](tutorial.md) walks through every screen and
+action step by step, and explains each algorithm and where the game uses it.
+
+
 Run both from the repository root (they read `data/`):
 
 ```bash

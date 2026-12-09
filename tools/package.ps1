@@ -79,7 +79,7 @@ foreach ($f in $folders)
         Copy-Item -Recurse (Join-Path $root $f) (Join-Path $stage $f)
     }
 }
-foreach ($f in @('CMakeLists.txt', 'README.md', '.gitignore'))
+foreach ($f in @('CMakeLists.txt', 'README.md', 'tutorial.md', '.gitignore'))
 {
     if (Test-Path (Join-Path $root $f)) { Copy-Item (Join-Path $root $f) (Join-Path $stage $f) }
 }
