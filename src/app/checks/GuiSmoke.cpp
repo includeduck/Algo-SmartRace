@@ -257,6 +257,42 @@ int main(int argc, char** argv)
     Action(app, 4);
     Action(app, 4);
     Check(app.Current() == ScreenId::Menu && !app.SessionLocked() && !ApiChampionshipGetStatus().active, "End championship on the standings screen frees the session");
+    // Random circuits and random events (API v1.2).
+    app.Go(ScreenId::Circuits);
+    Frame(app);
+    Capture(app, "17_circuit_select_random");
+    Action(app, 20);
+    Check(app.Current() == ScreenId::Explorer && ApiCurrentCircuitIsRandom() && app.state.selectedCircuit == kRandomCircuit, "New random circuit generates, loads and opens the Explorer");
+    Check(ApiValidateTrack().passed, "The random circuit passes track validation");
+    Frame(app);
+    Capture(app, "18_random_circuit_explorer");
+    unsigned long long randomSeed = app.state.randomSeed;
+    int randomVertices = ApiGetGraph().vertices.count;
+    app.Go(ScreenId::Settings);
+    Action(app, 4);
+    Action(app, 2);
+    Check(app.Current() == ScreenId::Menu && ApiGetSettings().randomEvents, "Race configuration turns random events on");
+    app.Go(ScreenId::Explorer);
+    Action(app, 21);
+    Check(app.Current() == ScreenId::Race && ApiCurrentCircuitIsRandom(), "A race starts on the random circuit");
+    SpeedUp(app);
+    FinishRace(app);
+    Action(app, 2);
+    Check(app.Current() == ScreenId::Race && ApiCurrentCircuitIsRandom() && app.state.randomSeed == randomSeed
+        && ApiGetGraph().vertices.count == randomVertices, "Race again reloads the same random circuit");
+    app.EndSession();
+    Check(!app.SessionLocked() && ApiCurrentCircuitIsRandom(), "Abandoning a race keeps the random circuit");
+    ApiLoadCircuit(0);
+    app.state.selectedCircuit = 0;
+    app.Go(ScreenId::Circuits);
+    Action(app, 21);
+    Check(app.Current() == ScreenId::Explorer && ApiCurrentCircuitIsRandom() && ApiGetGraph().vertices.count == randomVertices,
+        "Generate from seed rebuilds the same circuit");
+    app.Go(ScreenId::Settings);
+    Action(app, 4);
+    Action(app, 2);
+    Check(!ApiGetSettings().randomEvents, "Random events switch back off");
+    app.LoadCircuit(0);
     SetWindowSize(800, 600);
     for (int i = 0; i < 10; ++i)
     {
@@ -267,6 +303,8 @@ int main(int argc, char** argv)
     Capture(app, "11_explorer_800x600");
     app.Go(ScreenId::Settings);
     Capture(app, "12_settings_800x600");
+    app.Go(ScreenId::Circuits);
+    Capture(app, "19_circuit_select_800x600");
     app.Shutdown();
     CloseWindow();
     printf("GUI rendering smoke: %d checks, %d failures\n", g_checks, g_failures);

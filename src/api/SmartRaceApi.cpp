@@ -7,6 +7,7 @@
 #include "SmartRaceApi.h"
 #include "ApiInternal.h"
 #include "../sim/TrackValidator.h"
+#include "../sim/TrackGenerator.h"
 #include "../model/Rules.h"
 #include "../model/CostModel.h"
 #include "../io/TrackLoader.h"
@@ -47,6 +48,7 @@ namespace
 
     bool g_initialized = false;
     bool g_circuitLoaded = false;
+    bool g_circuitIsRandom = false;   // current circuit came from ApiLoadRandomCircuit
     bool g_raceRunning = false;
     bool g_raceOver = false;
 
@@ -61,6 +63,7 @@ namespace
         Rules::kDefaultStartNitroCharges,
         42ULL,                                  // eventSeed
         true,                                    // showCostLabels
+        false,                                   // randomEvents
     };
 
     // The currently loaded circuit. g_graph is a borrowed alias into
@@ -415,6 +418,7 @@ ApiStatus ApiInit(const char* dataDir)
 {
     g_initialized = true;
     g_circuitLoaded = false;
+    g_circuitIsRandom = false;
     g_raceRunning = false;
     g_raceOver = false;
     g_dataDir.Set(dataDir);
@@ -432,6 +436,7 @@ void ApiShutdown()
 {
     g_initialized = false;
     g_circuitLoaded = false;
+    g_circuitIsRandom = false;
     g_raceRunning = false;
     g_raceOver = false;
     delete g_engine;
@@ -459,6 +464,8 @@ const char* ApiCircuitName(int index)
 
 namespace
 {
+    ApiStatus InstallLoadedTrack(const char* fallbackName);
+
     ApiStatus LoadFromPath(const char* path, const char* fallbackName)
     {
         int errorLine = 0;
@@ -468,6 +475,7 @@ namespace
         {
             // A failed load leaves g_trackData cleared: nothing is loaded.
             g_circuitLoaded = false;
+            g_circuitIsRandom = false;
             g_graph = nullptr;
             delete g_engine;
             g_engine = nullptr;
@@ -479,7 +487,16 @@ namespace
             return ApiStatus::IoError;
         }
 
+        return InstallLoadedTrack(fallbackName);
+    }
+
+    // Finishes installing g_trackData as the current circuit (after a file
+    // load or a generation): views, references, validation, and a fresh
+    // engine/Lab state.
+    ApiStatus InstallLoadedTrack(const char* fallbackName)
+    {
         g_graph = g_trackData.graph;   // borrowed; g_trackData owns it
+        g_circuitIsRandom = false;
 
         g_circuitName.Set(g_trackData.name.Empty() ? fallbackName : g_trackData.name.CStr());
         g_laps = g_trackData.laps;
@@ -539,6 +556,62 @@ ApiStatus ApiLoadCircuitFile(const char* path)
         return ApiStatus::InvalidArgument;
     }
     return LoadFromPath(path, "Custom circuit");
+}
+
+ApiStatus ApiLoadRandomCircuit(unsigned long long seed)
+{
+    if (!g_initialized)
+    {
+        SetError("ApiInit was not called");
+        return ApiStatus::NotInitialized;
+    }
+
+    sim::GeneratorParams params;
+    params.seed = seed;
+    params.laps = g_settings.laps;
+
+    io::TrackData generated;
+    sim::GenReport report;
+    if (!sim::GenerateTrack(params, &generated, nullptr, &report, nullptr))
+    {
+        char full[200];
+        snprintf(full, sizeof(full), "no valid circuit from seed %llu after %d attempts; try another seed",
+            seed, params.maxAttempts);
+        SetError(full);
+        return ApiStatus::Infeasible;   // the previous circuit stays loaded
+    }
+
+    // Move the generated track into the current-circuit slot. The engine
+    // and the Lab borrow the old graph, so drop them before freeing it.
+    delete g_engine;
+    g_engine = nullptr;
+    api_internal::ResetLab();
+
+    delete g_trackData.graph;
+    g_trackData.graph = generated.graph;
+    generated.graph = nullptr;
+    for (int i = 0; i < g_trackData.detours.Size(); ++i) delete g_trackData.detours[i];
+    g_trackData.detours.Clear();
+    g_trackData.laps = generated.laps;
+    g_trackData.mainRoute.Clear();
+    for (int i = 0; i < generated.mainRoute.Size(); ++i) g_trackData.mainRoute.Push(generated.mainRoute[i]);
+    g_trackData.shortcutPreference.Clear();
+    for (int i = 0; i < generated.shortcutPreference.Size(); ++i) g_trackData.shortcutPreference.Push(generated.shortcutPreference[i]);
+    g_trackData.events.Clear();
+    for (int i = 0; i < generated.events.Size(); ++i) g_trackData.events.Push(generated.events[i]);
+
+    char name[64];
+    snprintf(name, sizeof(name), "Random circuit #%llu", seed);
+    g_trackData.name.Set(name);
+
+    ApiStatus status = InstallLoadedTrack(name);
+    g_circuitIsRandom = (status == ApiStatus::Ok);
+    return status;
+}
+
+bool ApiCurrentCircuitIsRandom()
+{
+    return g_circuitLoaded && g_circuitIsRandom;
 }
 
 Settings ApiGetSettings()
@@ -653,6 +726,7 @@ ApiStatus ApiRaceStart()
     config.opponentCount = g_settings.opponentCount;
     config.humanPreset = ToModelPreset(g_settings.defaultPreset);
     config.eventSeed = g_settings.eventSeed;
+    config.randomEvents = g_settings.randomEvents;
     config.humanAutopilot = true;   // ApiCmdAutopilot(false) switches to manual
     config.startNitroCharges = g_settings.startNitroCharges;
 

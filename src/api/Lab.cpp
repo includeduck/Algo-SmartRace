@@ -20,6 +20,7 @@
 #include "../algo/Pseudocode.h"
 #include "../algo/Trace.h"
 #include "../algo/TraceCursor.h"
+#include "../sim/RandomEvents.h"
 #include "../sim/TrackGenerator.h"
 #include "../sim/ResourcePlanner.h"
 #include "../sim/EventQueue.h"
@@ -683,11 +684,16 @@ namespace
         sim::EventQueue queue;
         DynArray<int> boosterExpiries;
 
-        // Schedule the circuit's scripted events plus the expiry each timed
-        // effect schedules for itself in a race (RaceEngine::OnEvent).
-        for (int i = 0; i < track.events.Size(); ++i)
+        // Schedule the events the next race will use (the authored script,
+        // or the seeded random stream when Settings.randomEvents is on) plus
+        // the expiry each timed effect schedules for itself in a race
+        // (RaceEngine::OnEvent).
+        Settings settings = ApiGetSettings();
+        DynArray<io::ScriptedEvent> script;
+        sim::BuildRaceEventScript(track, settings.randomEvents, settings.eventSeed, &script);
+        for (int i = 0; i < script.Size(); ++i)
         {
-            const io::ScriptedEvent& se = track.events[i];
+            const io::ScriptedEvent& se = script[i];
             sim::EventType type;
             if (!ParseScriptedType(se.type.CStr(), &type)) continue;
 
@@ -719,8 +725,10 @@ namespace
 
         SetResult("Event queue: %d events scheduled, %d applied in (time, priority, sequence) order, %d cancelled",
             g_labEvents.Size(), sink.applied, boosterExpiries.Size());
-        SetInfo(LabDataSource::CircuitEvents, -1, -1, "The circuit's %d scripted event(s) plus their expiries",
-            track.events.Size());
+        SetInfo(LabDataSource::CircuitEvents, -1, -1,
+            settings.randomEvents ? "%d random event(s) from the event seed, plus their expiries"
+                                  : "The circuit's %d scripted event(s) plus their expiries",
+            script.Size());
         Ready(algo::FrameKind::Events, 0, 0, nullptr, 0, 0, 0);
         return ApiStatus::Ok;
     }

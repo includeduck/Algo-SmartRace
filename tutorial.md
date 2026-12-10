@@ -150,16 +150,28 @@ You can also press **End championship** (twice) on the Championship screen.
 4. Pick a **Driving preset** with `<` and `>`. This is the preset your car
    starts the race with.
 5. Set **Starting nitro** (0 to 3 charges).
-6. **Reserved seed** is stored for future random events; the current circuits
-   use their scripted events.
-7. **Map scalar-cost labels** turns the cost numbers on roads on or off.
-8. Press **Save configuration**, or **Cancel** to throw the changes away.
+6. **Event seed** is the number random events are drawn from.
+7. **Random events** switches between each circuit's authored event script
+   (OFF) and a fresh random event stream drawn from the event seed (ON). See
+   4.14 for what can happen and why it is always fair.
+8. **Map scalar-cost labels** turns the cost numbers on roads on or off.
+9. Press **Save configuration**, or **Cancel** to throw the changes away.
 
 ### 3.3 Choose a circuit (Quick race)
 
 1. Press **Quick race**.
 2. Click one of the circuits: **Harbor Loop**, **Twin Peaks** or **Downtown**.
 3. The Track explorer opens on that circuit.
+
+**Random circuit.** Below the three circuits:
+
+- **New random circuit** builds a brand-new circuit with the track generator
+  (4.7) from a fresh seed and opens it in the Track explorer. Its name shows
+  the seed, for example *Random circuit #302145*.
+- To play a circuit again (or share it), type its number in **Seed** and press
+  **Generate from seed**. The same seed always builds the same circuit.
+- **Race again** on the results screen, and **Abandon race**, keep the same
+  random circuit.
 
 ### 3.4 Track explorer: plan before you race
 
@@ -469,8 +481,9 @@ shows which roads are kept and which are rejected as cycle-closing.
 7. Run the full **validator**. If it fails, retry with the next attempt (up to
    50).
 
-**Where:** Lab module **Track generator**, with **Save generated circuit** and
-**Save and explore**. The Lab lists each attempt, how many placements it
+**Where:** **New random circuit** and **Generate from seed** on the circuit
+screen (3.3), and Lab module **Track generator**, with **Save generated
+circuit** and **Save and explore**. The Lab lists each attempt, how many placements it
 tried, how many branches it pruned, and why a rejected attempt failed.
 
 ### 4.8 0/1 knapsack (dynamic programming): which pickups to take
@@ -581,6 +594,34 @@ cancelled; step through it to watch each push and pop.
 
 **Cost:** O(log n) per push or pop.
 
+### 4.14 Random events (seeded, BFS-checked)
+
+**Idea:** instead of a circuit's authored script, draw a new event stream for
+each race from the event seed, without ever making the race unwinnable.
+
+**Steps:**
+1. Mix the event seed with the circuit's name, so each circuit gets its own
+   stream from the same seed.
+2. Pick 6 to 9 events, spread over the race (from 10 s to 130 s), each one of:
+   oil spill, speed restriction, road block, shortcut toggle, station outage or
+   nitro booster. Kinds the circuit cannot host (no stations, no pickups) are
+   skipped.
+3. **Fairness check with BFS:** before a road may be blocked, block it on a
+   copy of the graph and run BFS for every leg (Start to CP1, CP1 to CP2, ...
+   CP10 to Finish, and Finish to CP1 for the next lap). Only roads whose
+   closure keeps every leg reachable can be blocked.
+4. Every road block is cleared 12 to 25 s later and every shortcut toggle is
+   undone 15 to 30 s later. Only one closure and one station outage run at a
+   time, so two closures can never combine to cut the track.
+5. The stream goes into the same event priority queue (4.13) as a script.
+
+**Where:** turn on **Random events** in Race configuration. Races, the
+championship and Lab module **Event priority queue** then all use the random
+stream; the race log starts with how many events were drawn from which seed.
+
+**Cost:** O(E x L x (V + E)) once per race for the BFS checks (E roads, L legs),
+which is instant on circuits of about 30 vertices.
+
 ---
 
 ## Part 5: How the algorithms tie together
@@ -668,3 +709,4 @@ gameplay code on the current track or race and records its steps.
 | Stuck limit | 60 s, then DNF |
 | Points | 25-18-15-12-10-8-6-4-2-1, +1 fastest lap |
 | Championship | 3 races: Harbor Loop, Twin Peaks, Downtown |
+| Random events | 6-9 per race, 10-130 s; blocks clear after 12-25 s |

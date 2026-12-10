@@ -21,6 +21,11 @@ public:
     Rectangle Content() const;
     bool Check(ApiStatus status);
     bool LoadCircuit(int index);
+    // Generates and loads the random circuit for `seed`.
+    bool LoadRandomCircuit(unsigned long long seed);
+    // Reloads the selected circuit (a random one by its seed); falls back
+    // to the first circuit for a Lab-generated file.
+    bool ReloadSelectedCircuit();
     bool StartRace();
     // Abandons the championship and any unfinished race, then reloads the
     // current circuit so Quick race and Race configuration unlock again.

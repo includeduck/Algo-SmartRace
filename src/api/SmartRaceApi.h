@@ -69,9 +69,13 @@
 //     (live-state pickups/refuel in the Lab, H7); ApiLabRunInfo (structured
 //     data source of a Lab run, H8). New struct fields are appended, so
 //     code that value-initialises these structs keeps compiling.
+//   v1.2 (additive only): Settings.randomEvents (a seeded random event
+//     stream instead of the authored EVENT lines, in races and in the Lab
+//     event module); ApiLoadRandomCircuit (generate and load a random
+//     circuit from a seed); ApiCurrentCircuitIsRandom.
 // ===========================================================================
 
-#define SMARTRACE_API_VERSION 11
+#define SMARTRACE_API_VERSION 12
 
 // ---------------------------------------------------------------------- //
 // Session / Main Menu
@@ -99,6 +103,17 @@ ApiStatus ApiLoadCircuit(int index);
 // ApiLabSaveGenerated -- replacing the current circuit, exactly like
 // ApiLoadCircuit.
 ApiStatus ApiLoadCircuitFile(const char* path);
+
+// Generates a random circuit from `seed` with the track generator (the
+// same algorithm as the Lab's TrackGenerator module: Kruskal skeleton,
+// placement backtracking, full validation, up to 50 attempts) and loads
+// it as the current track, exactly like ApiLoadCircuit. The same seed
+// always gives the same circuit. Infeasible if no attempt passes
+// validation; the previous circuit then stays loaded.
+ApiStatus ApiLoadRandomCircuit(unsigned long long seed);
+
+// True while the current circuit came from ApiLoadRandomCircuit.
+bool ApiCurrentCircuitIsRandom();
 
 // Settings apply from the next ApiRaceStart / ApiChampionshipStart.
 // ApiSetSettings rejects out-of-range values (InvalidArgument) and keeps

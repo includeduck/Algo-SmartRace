@@ -17,7 +17,7 @@ namespace sim
     {
         RaceConfig()
             : laps(Rules::kDefaultLaps), opponentCount(3), humanPreset(model::Preset::Balanced),
-              eventSeed(0), humanAutopilot(true), startNitroCharges(Rules::kDefaultStartNitroCharges)
+              eventSeed(0), randomEvents(false), humanAutopilot(true), startNitroCharges(Rules::kDefaultStartNitroCharges)
         {
         }
 
@@ -25,6 +25,7 @@ namespace sim
         int opponentCount;          // not counting the human; 3-9 per the brief's minimum/table cap
         model::Preset humanPreset;
         unsigned long long eventSeed;
+        bool randomEvents;          // true: a seeded random stream (RandomEvents.h) replaces the authored EVENT lines
         bool humanAutopilot;
         int startNitroCharges;      // every racer's initial allocation (brief 4.2 rule 1), 0..kMaxNitroCharges
     };

@@ -1,5 +1,6 @@
 #include "RaceEngine.h"
 #include "ResourcePlanner.h"
+#include "RandomEvents.h"
 #include "../algo/RoutePlanner.h"
 #include "../algo/Comparators.h"
 #include "../algo/Sorting.h"
@@ -207,10 +208,13 @@ namespace sim
             m_pickupBaseAvailable.Push(v.type == model::VertexType::NitroPickup && v.active);
         }
 
-        (void)config.eventSeed;   // Phase 2 plays the authored .trk script as-is
-        for (int i = 0; i < trackData.events.Size(); ++i)
+        // The authored .trk script, or a seeded random stream (same form).
+        DynArray<io::ScriptedEvent> script;
+        BuildRaceEventScript(trackData, config.randomEvents, config.eventSeed, &script);
+        if (config.randomEvents) LogLine("Random events: %d scheduled from seed %llu", script.Size(), config.eventSeed);
+        for (int i = 0; i < script.Size(); ++i)
         {
-            const io::ScriptedEvent& se = trackData.events[i];
+            const io::ScriptedEvent& se = script[i];
             EventType type;
             if (ParseEventType(se.type.CStr(), &type))
             {

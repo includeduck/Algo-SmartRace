@@ -135,6 +135,7 @@ struct Settings
     int startNitroCharges;
     unsigned long long eventSeed;
     bool showCostLabels;
+    bool randomEvents;          // v1.2: false = the circuit's authored events; true = a random stream from eventSeed
 };
 
 struct RacerView

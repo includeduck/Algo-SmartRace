@@ -165,3 +165,27 @@ the Paddock (Quick race's slot becomes **End championship** / **Abandon
 race** while a session is locked) and from the Championship screen, each
 behind a second confirming click. Covered by
 `Api_ChampionshipEnd_FreesTheSession` and the GUI smoke test.
+
+## Random circuits and random events (API v1.2, 10 Dec 2026)
+
+Additive only; nothing existing changed meaning.
+
+- `ApiLoadRandomCircuit(seed)` runs the track generator (the Lab's
+  TrackGenerator algorithm) and loads the result as the current circuit,
+  like `ApiLoadCircuit`. The same seed always gives the same circuit; if no
+  attempt passes validation it returns `Infeasible` and the previous circuit
+  stays loaded. `ApiCurrentCircuitIsRandom()` says whether the current
+  circuit came from it.
+- `Settings.randomEvents` (default false). When true, every race, and the
+  Lab's EventQueue module, uses a seeded random event stream
+  (`sim/RandomEvents`) instead of the circuit's EVENT lines. The seed is
+  `Settings.eventSeed` mixed with the circuit name. Road blocks are only placed
+  where a BFS on a copy of the graph shows every ordered leg stays reachable;
+  every block clears, and closures never overlap.
+- GUI: the circuit screen has **New random circuit** and a **Seed** box with
+  **Generate from seed**; `AppState.selectedCircuit == kRandomCircuit` (with
+  `randomSeed`) lets Race again and Abandon race reload the same circuit.
+  Race configuration has a **Random events** switch and the seed box is now
+  **Event seed**.
+- Tests: `tests/test_random.cpp` (fairness property test, 900 streams) and
+  `tests/test_random_api.cpp` (158 tests, 29,556 checks in Debug and Release); 15 new smoke checks (105 in all) and 3 new captures.

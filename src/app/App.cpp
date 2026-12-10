@@ -62,6 +62,22 @@ bool App::LoadCircuit(int index)
     return true;
 }
 
+bool App::LoadRandomCircuit(unsigned long long seed)
+{
+    if (!Check(ApiLoadRandomCircuit(seed))) return false;   // the previous circuit stays loaded
+    state.selectedCircuit = kRandomCircuit;
+    state.randomSeed = seed;
+    state.dataReady = true;
+    state.raceStarted = false;
+    return true;
+}
+
+bool App::ReloadSelectedCircuit()
+{
+    if (state.selectedCircuit == kRandomCircuit) return LoadRandomCircuit(state.randomSeed);
+    return LoadCircuit(state.selectedCircuit >= 0 ? state.selectedCircuit : 0);
+}
+
 bool App::StartRace()
 {
     if (!Check(ApiRaceStart())) return false;
@@ -87,7 +103,7 @@ void App::EndSession()
     state.raceStarted = false;
     state.raceRecorded = false;
     // Loading a circuit discards the abandoned race in the backend.
-    if (LoadCircuit(state.selectedCircuit >= 0 ? state.selectedCircuit : 0))
+    if (ReloadSelectedCircuit())
     {
         toast.Show(championship ? "Championship ended. Quick race and Race configuration are available again." : "Race abandoned. Quick race and Race configuration are available again.");
     }

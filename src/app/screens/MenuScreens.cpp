@@ -6,6 +6,27 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cerrno>
+#include <ctime>
+
+namespace
+{
+    // Parses an unsigned decimal 64-bit seed; false for empty, non-digit or
+    // out-of-range text.
+    bool ParseSeed(const char* text, unsigned long long* out)
+    {
+        if (text[0] == '\0') return false;
+        for (int i = 0; text[i]; ++i)
+        {
+            if (text[i] < '0' || text[i] > '9') return false;
+        }
+        char* end = nullptr;
+        errno = 0;
+        unsigned long long seed = strtoull(text, &end, 10);
+        if (errno == ERANGE || end == nullptr || *end) return false;
+        *out = seed;
+        return true;
+    }
+}
 
 void MainMenuScreen::Enter(App&)
 {
@@ -162,25 +183,19 @@ void SettingsScreen::Update(App& app, float)
 {
     int action = Ui::TakeAction();
     if (action == 3) m_draft.showCostLabels = !m_draft.showCostLabels;
+    if (action == 4) m_draft.randomEvents = !m_draft.randomEvents;
     m_settingsScroll -= GetMouseWheelMove() * 40;
     if (IsKeyPressed(KEY_PAGE_DOWN)) m_settingsScroll += 150;
     if (IsKeyPressed(KEY_PAGE_UP)) m_settingsScroll -= 150;
-    float max = 460 - (app.Content().height - 130);
+    float max = 520 - (app.Content().height - 130);
     if (max < 0) max = 0;
     if (m_settingsScroll < 0) m_settingsScroll = 0;
     if (m_settingsScroll > max) m_settingsScroll = max;
     if (action == 1) app.Go(ScreenId::Menu);
     if (action == 2 && !app.SessionLocked())
     {
-        char* end = nullptr;
-        errno = 0;
-        unsigned long long seed = strtoull(m_seed, &end, 10);
-        bool digits = m_seed[0] != '\0';
-        for (int i = 0; m_seed[i]; ++i)
-        {
-            if (m_seed[i] < '0' || m_seed[i] > '9') digits = false;
-        }
-        if (!digits || errno == ERANGE || end == nullptr || *end)
+        unsigned long long seed = 0;
+        if (!ParseSeed(m_seed, &seed))
         {
             app.toast.Show("Enter a seed using unsigned decimal digits within the 64-bit range.");
             return;
@@ -202,13 +217,22 @@ void SettingsScreen::Draw(App& app)
     Ui::Number({ x, y + 56, 220, 36 }, "Opponents", &m_draft.opponentCount, 3, 9);
     Ui::Choice({ x, y + 112, 220, 36 }, "Driving preset", &m_preset, Format::kPresetNames, 4);
     Ui::Number({ x, y + 168, 220, 36 }, "Starting nitro", &m_draft.startNitroCharges, 0, 3);
-    Ui::Label(c.x, y + 232, "Reserved seed", 18);
+    Ui::Label(c.x, y + 232, "Event seed", 18);
     Ui::TextBox({ x, y + 224, 260, 38 }, m_seed, sizeof(m_seed), &m_seedEdit);
-    Ui::Button(3, { c.x, y + 286, 440, 36 }, m_draft.showCostLabels ? "Map scalar-cost labels: ON" : "Map scalar-cost labels: OFF");
-    Ui::Wrap({ c.x, y + 346, c.width, 100 }, "Events follow the authored circuit script; the stored seed is reserved for future event generation. Settings apply to the next race and are locked during an active session.");
+    Ui::Button(4, { c.x, y + 286, 440, 36 }, m_draft.randomEvents ? "Random events: ON" : "Random events: OFF (circuit script)");
+    Ui::Button(3, { c.x, y + 336, 440, 36 }, m_draft.showCostLabels ? "Map scalar-cost labels: ON" : "Map scalar-cost labels: OFF");
+    Ui::Wrap({ c.x, y + 396, c.width, 120 }, m_draft.randomEvents
+        ? "Random events: each race draws oil spills, speed limits, road blocks, shortcut toggles, station outages and nitro boosters from the event seed (mixed with the circuit name). A road is only blocked if every checkpoint stays reachable, and every block clears. The same seed always gives the same events. Settings apply to the next race and are locked during an active session."
+        : "Events follow each circuit's authored script. Turn on random events to draw a fresh, fair event stream from the event seed. Settings apply to the next race and are locked during an active session.");
     Ui::EndClip();
     Ui::Button(1, { c.x, c.y + c.height - 48, 180, 42 }, "Cancel");
     Ui::Button(2, { c.x + 200, c.y + c.height - 48, 220, 42 }, "Save configuration", !app.SessionLocked());
+}
+
+void CircuitSelectScreen::Enter(App& app)
+{
+    snprintf(m_seed, sizeof(m_seed), "%llu", app.state.randomSeed);
+    m_seedEdit = false;
 }
 
 void CircuitSelectScreen::Update(App& app, float)
@@ -219,6 +243,33 @@ void CircuitSelectScreen::Update(App& app, float)
     {
         if (app.LoadCircuit(action - 10)) app.Go(ScreenId::Explorer);
     }
+    if (action == 20 && !app.SessionLocked())
+    {
+        // A fresh six-digit seed from the clock; the seed is shown so the
+        // same circuit can be generated again. A seed whose every attempt
+        // fails validation is rare; try the next one.
+        for (int tries = 0; tries < 5; ++tries)
+        {
+            unsigned long long mix = static_cast<unsigned long long>(time(nullptr)) * 2654435761ULL + (++m_counter) * 40503ULL;
+            unsigned long long seed = 100000 + mix % 900000;
+            if (app.LoadRandomCircuit(seed))
+            {
+                snprintf(m_seed, sizeof(m_seed), "%llu", seed);
+                app.Go(ScreenId::Explorer);
+                return;
+            }
+        }
+    }
+    if (action == 21 && !app.SessionLocked())
+    {
+        unsigned long long seed = 0;
+        if (!ParseSeed(m_seed, &seed))
+        {
+            app.toast.Show("Enter a seed using unsigned decimal digits within the 64-bit range.");
+            return;
+        }
+        if (app.LoadRandomCircuit(seed)) app.Go(ScreenId::Explorer);
+    }
 }
 
 void CircuitSelectScreen::Draw(App& app)
@@ -226,10 +277,28 @@ void CircuitSelectScreen::Draw(App& app)
     Rectangle c = app.Content();
     Ui::Button(1, { c.x, c.y, 140, 38 }, "Back");
     Ui::Label(c.x, c.y + 65, "Choose your circuit", 32);
-    for (int i = 0; i < ApiCircuitCount(); ++i)
+    int count = ApiCircuitCount();
+    // On narrow windows the seed controls move to a second row.
+    bool narrow = c.width < 880;
+    float randomBlock = narrow ? 190.0f : 140.0f;
+    // Rows shrink on short windows so the random-circuit block stays visible.
+    float step = 100;
+    if (count > 0 && (c.height - 135 - randomBlock) / count < step) step = (c.height - 135 - randomBlock) / count;
+    if (step < 56) step = 56;
+    for (int i = 0; i < count; ++i)
     {
         char label[100];
         snprintf(label, sizeof(label), "%02d   /   %s", i + 1, ApiCircuitName(i));
-        Ui::Button(10 + i, { c.x, c.y + 135 + i * 100, c.width, 76 }, label, !app.SessionLocked());
+        Ui::Button(10 + i, { c.x, c.y + 135 + i * step, c.width, step - 20 }, label, !app.SessionLocked());
     }
+
+    float y = c.y + 135 + count * step + 4;
+    Ui::Label(c.x, y, "Random circuit", 20, Ui::Accent);
+    if (!narrow) Ui::Label(c.x + 190, y + 2, "Generated by the track generator: Kruskal, placement backtracking, full validation.", 16, Ui::Muted);
+    Ui::Button(20, { c.x, y + 32, 300, 44 }, "New random circuit", !app.SessionLocked());
+    float sx = narrow ? c.x : c.x + 330;
+    float sy = narrow ? y + 84 : y + 32;
+    Ui::Label(sx, sy + 12, "Seed", 18);
+    Ui::TextBox({ sx + 55, sy + 3, 200, 38 }, m_seed, sizeof(m_seed), &m_seedEdit);
+    Ui::Button(21, { sx + 270, sy, 240, 44 }, "Generate from seed", !app.SessionLocked());
 }

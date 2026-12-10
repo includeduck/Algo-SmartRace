@@ -39,6 +39,11 @@ private:
 class CircuitSelectScreen : public Screen
 {
 public:
+    void Enter(App&) override;
     void Update(App&, float) override;
     void Draw(App&) override;
+private:
+    char m_seed[24] = {};
+    bool m_seedEdit = false;
+    unsigned long long m_counter = 0;
 };

@@ -297,7 +297,8 @@ void ResultsScreen::Update(App& app, float)
     if (action == 1) app.Go(ScreenId::Menu);
     if (action == 2 && !app.state.championship)
     {
-        if (app.state.selectedCircuit >= 0 && app.LoadCircuit(app.state.selectedCircuit)) app.StartRace();
+        bool known = app.state.selectedCircuit >= 0 || app.state.selectedCircuit == kRandomCircuit;
+        if (known && app.ReloadSelectedCircuit()) app.StartRace();
     }
     if (action == 3 && !app.state.raceRecorded && app.state.championship)
     {
@@ -353,5 +354,5 @@ void ResultsScreen::Draw(App& app)
     float y = c.y + c.height - 52;
     Ui::Button(1, { c.x, y, 170, 40 }, "Paddock");
     if (app.state.championship) Ui::Button(3, { c.x + 190, y, 250, 40 }, "Record race and continue", !app.state.raceRecorded);
-    else Ui::Button(2, { c.x + 190, y, 220, 40 }, "Race again", app.state.selectedCircuit >= 0);
+    else Ui::Button(2, { c.x + 190, y, 220, 40 }, "Race again", app.state.selectedCircuit >= 0 || app.state.selectedCircuit == kRandomCircuit);
 }
